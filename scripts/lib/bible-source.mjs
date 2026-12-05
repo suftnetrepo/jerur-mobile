@@ -89,14 +89,18 @@ export const refKey = (book, chapter, verse) => `${book}:${chapter}:${verse}`;
 
 /**
  * The only text transformation in the pipeline. KJV/ASV/YLT are returned
- * unchanged. WEB's source has two conversion artefacts, fixed here:
+ * unchanged. WEB's source has three conversion artefacts, fixed here:
  *  - quotation marks stored as a literal backslash + quote (\")  ->  "
  *  - editorial footnotes inlined in braces ({TR adds ...}, {or, ...}) -> removed,
- *    together with the whitespace before them, so no stray spaces are left
+ *    together with the whitespace before them; where the note sat between two
+ *    words ("the {TR adds "chief"}priests") a single space is kept between them
+ *  - a stray HTML "&gt; " marker at the start of 117 Psalms (left where this
+ *    source edition dropped the Psalm titles) -> removed
  * A verse that is nothing but a footnote becomes empty (an omitted verse).
+ * Everything else, including the source's spacing, is kept as it is.
  */
 export function cleanVerseText(versionId, raw) {
-  if (versionId !== "web") return { text: raw, quotesUnescaped: 0, footnotesRemoved: [] };
+  if (versionId !== "web") return { text: raw, quotesUnescaped: 0, footnotesRemoved: [], titleMarkerRemoved: false };
   let quotesUnescaped = 0;
   const unescaped = raw.replace(/\\"/g, () => {
     quotesUnescaped++;
@@ -104,12 +108,15 @@ export function cleanVerseText(versionId, raw) {
   });
   const footnotesRemoved = [];
   const text = unescaped
-    .replace(/\s*\{([^{}]*)\}/g, (_match, note) => {
+    .replace(/(\s*)\{([^{}]*)\}/g, (_match, space, note, offset, whole) => {
       footnotesRemoved.push(note);
-      return "";
+      const next = whole[offset + _match.length] ?? "";
+      // "the {note}priests" -> "the priests"; "hour{noon} he" / "saying, \"{note}What" -> no extra space.
+      return space && /[A-Za-z0-9"'(]/.test(next) ? " " : "";
     })
     .trim();
-  return { text, quotesUnescaped, footnotesRemoved };
+  const titleMarkerRemoved = /^&gt;\s*/.test(text);
+  return { text: titleMarkerRemoved ? text.replace(/^&gt;\s*/, "") : text, quotesUnescaped, footnotesRemoved, titleMarkerRemoved };
 }
 
 function validateBooks(keyEnglish) {
@@ -159,6 +166,7 @@ function readRows(versionId, rows, booksByNumber) {
     const text = cleaned.text;
     if (!PLACEHOLDER_TEXT.has(text)) {
       if (/[\\{}\u0000-\u001f�]/.test(text)) throw new BibleSourceError(`${versionId}: ${refKey(book, chapter, verse)} contains corrupted characters: ${JSON.stringify(text.slice(0, 80))}`);
+      if (/&[#a-zA-Z0-9]+;|<\/?[a-zA-Z][^>]*>/.test(text)) throw new BibleSourceError(`${versionId}: ${refKey(book, chapter, verse)} contains HTML markup: ${JSON.stringify(text.slice(0, 80))}`);
       if (text !== text.trim()) throw new BibleSourceError(`${versionId}: ${refKey(book, chapter, verse)} has surrounding whitespace`);
     }
     out.push({ key: refKey(book, chapter, verse), book, chapter, verse, raw, text: PLACEHOLDER_TEXT.has(text) ? null : text, cleaned });
@@ -240,7 +248,7 @@ export function buildBible({ keyEnglish, versionKey, rowsByVersion }, { omitted 
     textByVersion[v.id] = bookTexts;
     verseCounts[v.id] = counts;
 
-    const transformed = rows.filter((r) => r.cleaned.quotesUnescaped || r.cleaned.footnotesRemoved.length);
+    const transformed = rows.filter((r) => r.cleaned.quotesUnescaped || r.cleaned.footnotesRemoved.length || r.cleaned.titleMarkerRemoved);
     report.versions[v.id] = {
       sourceRows: rows.length,
       versesWithText: present.size,
@@ -251,6 +259,7 @@ export function buildBible({ keyEnglish, versionKey, rowsByVersion }, { omitted 
         versesWithQuotesUnescaped: transformed.filter((r) => r.cleaned.quotesUnescaped).length,
         footnotesRemoved: transformed.reduce((n, r) => n + r.cleaned.footnotesRemoved.length, 0),
         versesWithFootnotesRemoved: transformed.filter((r) => r.cleaned.footnotesRemoved.length).length,
+        psalmTitleMarkersRemoved: transformed.filter((r) => r.cleaned.titleMarkerRemoved).map((r) => r.key),
         footnotes: transformed
           .filter((r) => r.cleaned.footnotesRemoved.length)
           .map((r) => ({ ref: r.key, removed: r.cleaned.footnotesRemoved })),

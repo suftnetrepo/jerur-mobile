@@ -44,6 +44,9 @@
     "bible:generate": "node scripts/generate-bible-data.mjs",
     "bible:check": "node scripts/generate-bible-data.mjs --check",
     "bible:vendor": "node scripts/vendor-bible-sources.mjs",
+    "release:verify": "node scripts/verify-release-content.mjs",
+    "eas-build-pre-install": "node scripts/eas-restore-hymns.mjs",
+    "eas-build-post-install": "node scripts/verify-release-content.mjs --eas",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/support/register.mjs --test \"tests/*.test.{ts,mjs}\""
   },

@@ -62,6 +62,9 @@ export function BibleVersionPopup({
             </StyledPressable>
           );
         })}
+        <Text fontSize={12} color={COLORS.inkSoft} style={{ textAlign: "center", marginTop: 6 }}>
+          All four translations are in the public domain.
+        </Text>
       </Stack>
     </Popup>
   );

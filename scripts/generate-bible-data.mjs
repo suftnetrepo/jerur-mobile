@@ -157,7 +157,7 @@ function main() {
     if (r.cleanup.versesChanged) {
       log(
         `[bible]   ${v.id.toUpperCase()} cleanup: ${r.cleanup.quotesUnescaped} quotation marks unescaped in ${r.cleanup.versesWithQuotesUnescaped} verses; ` +
-          `${r.cleanup.footnotesRemoved} footnotes removed from ${r.cleanup.versesWithFootnotesRemoved} verses`,
+          `${r.cleanup.footnotesRemoved} footnotes removed from ${r.cleanup.versesWithFootnotesRemoved} verses; ${r.cleanup.psalmTitleMarkersRemoved.length} stray "&gt;" Psalm-title markers removed`,
       );
     }
   }

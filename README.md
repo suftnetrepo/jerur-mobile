@@ -62,8 +62,9 @@ npm run hymns:check      # verify the generated data matches the source (writes 
 - Copyright classification is stored per hymn as metadata (`copyright.classification`); it is
   not used to hide anything. Attribution, copyright and disclaimers are shown in the reader and
   included when sharing.
-- Cloud builds (e.g. EAS) only see committed files plus anything not ignored, so they would
-  produce an empty library unless the hymn source is supplied to the build another way.
+- Cloud builds (e.g. EAS) only see committed files, so they need the hymn source supplied
+  separately (see "Release builds: required content" below). A production bundle without the
+  full library is refused rather than shipped empty.
 
 ## Bible library
 
@@ -87,9 +88,13 @@ npm run bible:vendor -- --from <path-to>/jerur/assets/data/bibles   # refresh th
   that book of the selected translation.
 - Only these four translations are accepted; any other (e.g. BBE) fails the build. The source
   folder `bibles json` (corrupted JSON) must not be used. Vendor from the `.js` sources instead.
-- KJV, ASV and YLT text is used exactly as in the source. WEB gets two fixes for conversion
-  errors, and nothing else: escaped quote marks (`\"` → `"`) are restored, and inline editorial
-  footnotes in braces (`{TR adds …}`) are removed.
+- KJV, ASV and YLT text is used exactly as in the source; KJV is identical to the text the app
+  shipped before. WEB gets three fixes for conversion errors, and nothing else: escaped quote
+  marks (`\"` → `"`) are restored, inline editorial footnotes in braces (`{TR adds …}`) are
+  removed (keeping a space where a note sat between two words), and a stray `&gt;` left at the
+  start of 117 Psalms, where this source edition dropped the Psalm titles, is removed. Tests
+  check that every word of the WEB source outside the notes is kept. The source's own spacing
+  and the Song of Solomon speaker labels ("Beloved", "Lover", "Friends") are left as they are.
 - Verses a translation leaves out are never filled from another translation. They are listed
   with a reason in `KNOWN_OMITTED_VERSES` (`scripts/lib/bible-source.mjs`) and the reader shows
   them as a verse number with a dash:
@@ -98,10 +103,32 @@ npm run bible:vendor -- --from <path-to>/jerur/assets/data/bibles   # refresh th
     this doxology at the end of Romans 14).
 
   The build fails on any other empty or missing verse, a verse outside the KJV versification,
-  duplicated or out-of-order rows, or leftover corrupted characters.
+  duplicated or out-of-order rows, or leftover corrupted characters or HTML markup.
 - The reader's translation is chosen from the badge in its header and saved on the device
   (`bible-reader-version`, default KJV). Shared text and text added to notes carry the
   translation label, e.g. `John 3:16 (WEB)`.
+
+## Release builds: required content
+
+A production build must contain all 2,732 hymns and all 264 Bible book files. `metro.config.js`
+runs `scripts/verify-release-content.mjs` before every production JS bundle (native release
+builds via `expo export:embed --dev false`, `expo export`, EAS builds and EAS Update) and stops
+the build if anything is missing, e.g. an empty hymn library on a checkout without
+`assets/hymns`. Development (`expo start`) is not affected. Run it by hand with
+`npm run release:verify`.
+
+EAS (not set up in this repo yet: no `eas.json` or project id) never sees the hymn source,
+because it isn't in Git. When EAS is set up, provide the source as a private EAS *file*
+variable. Creating it uploads the hymn texts to EAS, so it needs the project owner's approval:
+
+```bash
+tar -czf hymns.tar.gz -C assets hymns
+eas env:create --name JERUR_HYMNS_ARCHIVE --type file --value ./hymns.tar.gz --visibility secret --environment production
+```
+
+`eas-build-pre-install` (`scripts/eas-restore-hymns.mjs`) unpacks it into `assets/hymns` before
+install; `postinstall` generates the library; `eas-build-post-install` re-checks the content
+(skipped only for the `development` profile, whose JavaScript comes from Metro).
 
 ## The core flow — read this before touching anything else
 

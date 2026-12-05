@@ -27,3 +27,15 @@ test("note text records the translation it was taken from", () => {
   const range = getVerseRange("web", 43, 3, 16, 17);
   assert.equal(formatNoteAppendText(john, 3, range, "WEB"), `John 3:16-17 (WEB)\n\n16. ${range[0].text}\n17. ${range[1].text}`);
 });
+
+test("a verse the translation omits is never shared or noted as Scripture", () => {
+  const acts = getBook(44);
+  // Selecting Acts 8:36-38 in WEB: verse 37 has no text, so only 36 and 38 are sent, with their own numbers.
+  const range = getVerseRange("web", 44, 8, 36, 38);
+  assert.deepEqual(range.map((v) => v.verse), [36, 38]);
+  const shared = formatShareText(acts, 8, range, "WEB");
+  assert.match(shared, /^36 .+\n38 .+\n\nActs 8:36-38 \(WEB\)$/);
+  assert.doesNotMatch(shared, /\n37 /);
+  assert.doesNotMatch(formatNoteAppendText(acts, 8, range, "WEB"), /\n37\. /);
+  assert.equal(getVerse("web", 44, 8, 37), undefined);
+});

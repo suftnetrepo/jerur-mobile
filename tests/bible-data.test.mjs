@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { KNOWN_OMITTED_VERSES, VERSIONS, buildBible, cleanVerseText, renderBibleFiles } from "../scripts/lib/bible-source.mjs";
 import { parseSources, readVendoredSources } from "../scripts/generate-bible-data.mjs";
 
@@ -105,6 +106,8 @@ test("WEB equals the cleaned source, with the documented cleanup counts", () => 
   assert.equal(cleanup.versesWithQuotesUnescaped, 4642);
   assert.equal(cleanup.footnotesRemoved, 355);
   assert.equal(cleanup.versesWithFootnotesRemoved, 330);
+  assert.equal(cleanup.psalmTitleMarkersRemoved.length, 117);
+  assert.ok(cleanup.psalmTitleMarkersRemoved.every((ref) => /^19:\d+:1$/.test(ref)), "markers only at the start of Psalms");
   for (const v of VERSIONS.filter((x) => x.id !== "web")) {
     assert.equal(lib.report.versions[v.id].cleanup.versesChanged, 0, v.id);
   }
@@ -121,7 +124,7 @@ test("no generated verse text is empty, padded or carries source artefacts", () 
             continue;
           }
           assert.ok(text.length > 0 && text === text.trim(), where);
-          assert.doesNotMatch(text, /[\\{}\u0000-\u001f�]|^\[\]$/, where);
+          assert.doesNotMatch(text, /[\\{}\u0000-\u001f�]|^\[\]$|&[#a-zA-Z0-9]+;|<\/?[a-zA-Z]/, where);
         }
       }
     }
@@ -143,4 +146,38 @@ test("known differences between translations are explicit", () => {
   // Nothing beyond the KJV versification, and no verse moved.
   assert.equal(lib.report.versions.kjv.omitted.length, 1);
   assert.equal(lib.report.versions.web.omitted.length, 8);
+});
+
+test("WEB cleanup removes notes only: every source word is kept, in order", () => {
+  // Compare word sequences, ignoring only where a removed note left spacing next to punctuation.
+  const words = (t) => t.replace(/\s+([,.;:!?'")\]])/g, "$1").replace(/(^|\s)"\s+/g, '$1"').split(/\s+/).filter(Boolean);
+  const books = new Map(lib.books.map((b) => [b.number, readJson(`web/${b.slug}.json`)]));
+  let compared = 0;
+  for (const { field: [, b, c, v, raw] } of parsed.rowsByVersion.web) {
+    const text = books.get(b).chapters[c - 1][v - 1];
+    if (text == null) continue;
+    const source = raw.replace(/\{[^{}]*\}/g, " ").replace(/\\"/g, '"').replace(/^&gt;/, "");
+    assert.deepEqual(words(text).join(" ").replace(/"\s/g, '"'), words(source).join(" ").replace(/"\s/g, '"'), `web ${b}:${c}:${v}`);
+    compared++;
+  }
+  assert.equal(compared, 31095);
+  const luke20 = books.get(42).chapters[19];
+  assert.ok(luke20[0].endsWith("that the priests and scribes came to him with the elders."));
+  assert.ok(luke20[8].includes('"A man planted a vineyard'));
+  assert.ok(books.get(66).chapters[4][13].includes("The elders fell down"));
+  assert.equal(books.get(19).chapters[2][0], "Yahweh, how my adversaries have increased! Many are those who rise up against me.");
+});
+
+// Digest of the KJV text the app shipped before this change (legacy src/bible/data/kjv.json at
+// commit 4ec465e): every verse with text, in canonical order, each followed by "\n".
+const LEGACY_KJV_DIGEST = "18a5995e1476f9cf50a8588e6156171d1ae0bd51e52bef997f12af186619ac3e";
+
+test("KJV is identical to the text the app shipped before this change", () => {
+  const hash = createHash("sha256");
+  for (const book of lib.books) {
+    for (const chapter of readJson(`kjv/${book.slug}.json`).chapters) {
+      for (const text of chapter) if (text !== null) hash.update(`${text}\n`);
+    }
+  }
+  assert.equal(hash.digest("hex"), LEGACY_KJV_DIGEST);
 });

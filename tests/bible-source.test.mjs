@@ -80,8 +80,26 @@ test("a footnote-only WEB verse becomes empty", () => {
 test("KJV, ASV and YLT text is never transformed", () => {
   const raw = 'Odd \\"text\\" {kept} as-is ';
   for (const id of ["kjv", "asv", "ylt"]) {
-    assert.deepEqual(cleanVerseText(id, raw), { text: raw, quotesUnescaped: 0, footnotesRemoved: [] });
+    assert.deepEqual(cleanVerseText(id, raw), { text: raw, quotesUnescaped: 0, footnotesRemoved: [], titleMarkerRemoved: false });
+    assert.equal(cleanVerseText(id, "&gt; text").text, "&gt; text");
   }
+});
+
+test("removing a footnote between two words keeps them apart", () => {
+  assert.equal(cleanVerseText("web", 'that the {TR adds \\"chief\\"}priests and scribes').text, "that the priests and scribes");
+  assert.equal(cleanVerseText("web", '\\"A {NU and TR add \\"certain\\"}man planted').text, '"A man planted');
+  assert.equal(cleanVerseText("web", "{TR adds this.}By examining him").text, "By examining him");
+  assert.equal(cleanVerseText("web", 'saying, \\"{TR adds \\"I am\\"}What you see').text, 'saying, "What you see');
+  assert.equal(cleanVerseText("web", "the sixth hour{noon} there was darkness").text, "the sixth hour there was darkness");
+  assert.equal(cleanVerseText("web", "your seed {or, offspring}. He built").text, "your seed. He built");
+  assert.equal(cleanVerseText("web", "forever and ever.  {}").text, "forever and ever.");
+});
+
+test("WEB's stray Psalm-title marker is removed, nothing else", () => {
+  const result = cleanVerseText("web", "&gt; Yahweh, how my adversaries have increased!");
+  assert.equal(result.text, "Yahweh, how my adversaries have increased!");
+  assert.equal(result.titleMarkerRemoved, true);
+  assert.equal(cleanVerseText("web", "Plain verse.").titleMarkerRemoved, false);
 });
 
 test("book slugs are file-safe", () => {
@@ -170,6 +188,10 @@ test("rejects corrupted text", () => {
   for (const bad of ["broken \\ slash", "left {brace", "control\u0001char", "replacement �", " leading space"]) {
     assert.throws(() => buildBible(sources({ asv: { "2:1:1": bad } }), NO_OMISSIONS), /asv: 2:1:1 (contains corrupted characters|has surrounding whitespace)/, bad);
   }
+  for (const html of ["a &amp; b", "x &#39; y", "line<br>break", "<i>italic</i>"]) {
+    assert.throws(() => buildBible(sources({ ylt: { "2:1:1": html } }), NO_OMISSIONS), /ylt: 2:1:1 contains HTML markup/, html);
+  }
+  assert.throws(() => buildBible(sources({ web: { "2:1:1": "&gt; &lt; leftover" } }), NO_OMISSIONS), /web: 2:1:1 contains HTML markup/);
   // In WEB the same artefacts are cleaned, but anything left over is still rejected.
   assert.throws(() => buildBible(sources({ web: { "2:1:1": "unbalanced } brace" } }), NO_OMISSIONS), /web: 2:1:1 contains corrupted characters/);
 });
