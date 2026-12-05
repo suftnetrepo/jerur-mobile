@@ -11,6 +11,7 @@
 export interface HymnSummary {
   /** Source hymnal number, e.g. "001", "008.15", "20014A". Never renumbered. */
   id: string;
+  /** Display title: the source title in consistent title case (scripts/lib/hymn-title.mjs), formatted at generation time. */
   title: string;
 }
 
@@ -77,6 +78,8 @@ export interface HymnCopyright {
 }
 
 export interface Hymn extends HymnSummary {
+  /** The title exactly as written in the Markdown source (kept for integrity checks; never displayed). */
+  sourceTitle: string;
   notation: HymnNotation;
   blocks: HymnBlock[];
   scriptures: HymnScripture[];

@@ -54,6 +54,9 @@ npm run hymns:check      # verify the generated data matches the source (writes 
   any unexpected Markdown structure. The only records skipped are listed in
   `KNOWN_INVALID_HYMNS` in `scripts/lib/hymn-markdown.mjs` (`99998`, a test entry, and `20228`,
   an empty placeholder).
+- Titles are shown in consistent title case (`scripts/lib/hymn-title.mjs`), formatted once at
+  generation time; only letter case changes, and each song keeps its `sourceTitle` exactly as in
+  the Markdown.
 - `index.json` (ids + titles) is all the list and search ever load. Each hymn's lyrics are a
   separate module behind a lazy `require` in `loaders.ts`, evaluated only when that hymn opens.
 - Copyright classification is stored per hymn as metadata (`copyright.classification`); it is

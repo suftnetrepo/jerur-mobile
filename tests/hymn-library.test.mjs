@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildLibrary } from "../scripts/lib/hymn-markdown.mjs";
 import { compareHymnIds } from "../src/hymns/hymn-id.ts";
+import { formatHymnTitle } from "../scripts/lib/hymn-title.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = path.join(REPO, "assets/hymns");
@@ -78,7 +79,10 @@ test("every hymn preserves its source lyrics, stanza order, notation, credits, c
     const text = fs.readFileSync(path.join(SOURCE, name), "utf8");
     const song = JSON.parse(fs.readFileSync(path.join(DATA, "songs", `${id}.json`), "utf8"));
 
-    assert.equal(song.title, text.split("\n")[0].replace(/^# \S+ - /, "").trim(), `${id} title`);
+    const sourceTitle = text.split("\n")[0].replace(/^# \S+ - /, "").trim();
+    assert.equal(song.sourceTitle, sourceTitle, `${id} source title`);
+    assert.equal(song.title, formatHymnTitle(sourceTitle), `${id} display title`);
+    assert.equal(song.title.toLowerCase(), sourceTitle.replace(/\s+/g, " ").toLowerCase(), `${id} title differs only in letter case`);
 
     const sourceBlocks = section(text, "Lyrics")
       .split(/\n(?=### )/)

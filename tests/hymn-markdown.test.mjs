@@ -17,6 +17,7 @@ test("converts a Markdown hymn into the structured shape", () => {
   assert.deepEqual(hymn, {
     id: "001",
     title: "Holy, Holy, Holy",
+    sourceTitle: "Holy, Holy, Holy",
     notation: { raw: "Eb - 4/4 on 1 - DO", key: "Eb", timeSignature: "4/4", startingBeat: "1", startingNote: "DO" },
     blocks: [
       { type: "stanza", label: "Verse 1", kind: "verse", text: "Holy, holy, holy, Lord God Almighty!" },

@@ -57,7 +57,8 @@ test("getHymnById loads the full hymn on demand", { skip }, () => {
   const hymn = getHymnById("008.15");
   assert.ok(hymn);
   assert.equal(hymn.id, "008.15");
-  assert.equal(hymn.title, "Glory To His Name");
+  assert.equal(hymn.title, "Glory to His Name");
+  assert.equal(hymn.sourceTitle, "Glory To His Name");
   assert.ok(hymn.blocks.some((b) => b.type === "stanza" && b.kind === "chorus"));
   assert.equal(getHymnById("8")?.id, "008", "normalised ids load too");
   const withNote = getHymnById("531A");

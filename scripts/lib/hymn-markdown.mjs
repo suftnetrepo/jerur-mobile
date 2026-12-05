@@ -23,6 +23,7 @@
  * Node's built-in type stripping, so app and generator share one definition
  * of id ordering).
  */
+import { formatHymnTitle } from "./hymn-title.mjs";
 import { compareHymnIds, normaliseHymnNumber } from "../../src/hymns/hymn-id.ts";
 
 export const SECTION_ORDER = ["Notation", "Lyrics", "Scriptures", "Topics", "Stakeholders", "Copyright", "Disclaimers"];
@@ -172,8 +173,8 @@ export function parseHymnMarkdown(fileId, source) {
   const text = source.replace(/^﻿/, "");
   const { headingId, rawTitle, sections } = splitSections(fileId, text);
   if (headingId !== fileId) throw new HymnFormatError(fileId, `heading id "${headingId}" does not match the filename`);
-  const title = rawTitle.trim();
-  if (!title || PLACEHOLDER_TITLES.test(title)) throw new HymnFormatError(fileId, `missing title (${JSON.stringify(rawTitle)})`);
+  const sourceTitle = rawTitle.trim();
+  if (!sourceTitle || PLACEHOLDER_TITLES.test(sourceTitle)) throw new HymnFormatError(fileId, `missing title (${JSON.stringify(rawTitle)})`);
 
   const notation = parseNotation(fileId, sections.Notation);
   const blocks = parseLyrics(fileId, sections.Lyrics);
@@ -187,7 +188,8 @@ export function parseHymnMarkdown(fileId, source) {
   // Fixed key order -> byte-identical JSON on every run.
   return {
     id: fileId,
-    title,
+    title: formatHymnTitle(sourceTitle),
+    sourceTitle,
     notation,
     blocks,
     scriptures,
