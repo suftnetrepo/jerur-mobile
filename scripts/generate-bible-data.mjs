@@ -1,125 +1,173 @@
 #!/usr/bin/env node
 /**
- * One-time (re-runnable) generator: produces src/bible/data/kjv.json and
- * src/bible/data/books.ts from the old Jerur app's Bible source.
+ * Generates the Bible library from the vendored sources in assets/bible-sources.
  *
- * NOT bundled into the app — this only runs at data-prep time, from a
- * developer machine that has the old /Users/appdev/jerur checkout available.
+ *   npm run bible:generate          assets/bible-sources -> src/bible/data/
+ *   npm run bible:check             fail if src/bible/data/ is out of date (writes nothing)
  *
- * WHY THIS SCRIPT EXISTS INSTEAD OF COPYING THE PRE-BUILT JSON:
+ * Outputs (all generated — never edit by hand):
+ *   src/bible/data/metadata.json        translations (abbreviation + name), 66 books, omitted verses
+ *   src/bible/data/verse-counts.json    verses per chapter, per translation
+ *   src/bible/data/loaders.ts           { [version]: { [book]: () => require("./<version>/<book>.json") } }
+ *   src/bible/data/<version>/<book>.json  { version, book, chapters: [[verse text | null, ...], ...] }
+ *                                       4 translations x 66 books = 264 files
  *
- * The old app ships two parallel copies of each translation:
- *   assets/data/bibles/t_kjv.js        (JS module, `export const KJV = [...]`)
- *   assets/data/bibles json/t_kjv.json (pre-converted JSON)
+ * Options:
+ *   --source <dir>    vendored source directory   (default: assets/bible-sources)
+ *   --out <dir>       output data directory       (default: src/bible/data)
+ *   --check           compare instead of writing; exit 1 on any difference
+ *   --report <file>   also write the full conversion/cleanup report as JSON
+ *   --quiet           only print errors
  *
- * The JSON copy is corrupted. Its converter appears to have done a blind
- * find-and-replace of the bare word "field" (the property name used in the
- * `{ field: [id, book, chapter, verse, text] }` row shape) and wrapped EVERY
- * occurrence of that word with quotes — including inside verse text, e.g.
- * Genesis 2:5 becomes:
- *   "And every plant of the "field" before it was in the earth, ..."
- * which is not valid JSON (breaks JSON.parse) and, worse, is not the actual
- * KJV text even if it did parse. This affects every verse containing the
- * word "field" (fields, battlefield, etc. are unaffected — whole-word only,
- * but still dozens+ of verses: Gen 2:5, 3:1, 3:18, 25:27, 27:3, 27:5, 27:27,
- * 34:5, 34:7, 34:28, Ex 9:3, 9:19, 9:22, 9:25, and many more throughout).
- *
- * The .js file does NOT have this corruption (verified against Gen 2:5) —
- * it is the authoritative source. This script parses that .js file (a
- * trusted, local, non-user-controlled file — safe to evaluate) and emits a
- * clean, valid, minified JSON file with the flattened row shape the new
- * app's types expect. No verse text is altered, regenerated, or
- * paraphrased; this only fixes the prior conversion bug and reshapes the
- * wrapper object.
+ * Every vendored file is verified against the SHA-256 pinned in
+ * assets/bible-sources/sources.json before it is read (see
+ * scripts/vendor-bible-sources.mjs for how sources are refreshed). Paths are
+ * repo-relative and output is byte-for-byte deterministic.
  */
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { SOURCE_FILES, VERSIONS, buildBible, parseExportedArray, renderBibleFiles } from "./lib/bible-source.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OLD_APP_BIBLES_DIR = "/Users/appdev/jerur/assets/data/bibles";
-const OUT_DIR = path.join(__dirname, "..", "src", "bible", "data");
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Evaluates a trusted local `export const NAME = [...]` JS file and returns the array. */
-function loadJsArrayExport(filePath, exportName) {
-  const src = fs.readFileSync(filePath, "utf8");
-  const marker = `export const ${exportName} = `;
-  const start = src.indexOf(marker);
-  if (start === -1) throw new Error(`Could not find "${marker}" in ${filePath}`);
-  let literal = src.slice(start + marker.length).trim();
-  if (literal.endsWith(";")) literal = literal.slice(0, -1);
-  // eslint-disable-next-line no-new-func -- trusted local source file, build-time only, never shipped.
-  return new Function(`"use strict"; return (${literal});\n`)();
+function parseArgs(argv) {
+  const args = { source: "assets/bible-sources", out: "src/bible/data", check: false, report: null, quiet: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--source") args.source = argv[++i];
+    else if (arg === "--out") args.out = argv[++i];
+    else if (arg === "--report") args.report = argv[++i];
+    else if (arg === "--check") args.check = true;
+    else if (arg === "--quiet") args.quiet = true;
+    else throw new Error(`Unknown argument: ${arg}`);
+  }
+  if (!args.source || !args.out) throw new Error("--source and --out need a directory");
+  return args;
+}
+
+/** Reads and hash-verifies every vendored source file. */
+export function readVendoredSources(sourceDir) {
+  const manifestPath = path.join(sourceDir, "sources.json");
+  if (!fs.existsSync(manifestPath)) throw new Error(`Bible source manifest not found: ${path.relative(REPO_ROOT, manifestPath)}`);
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const texts = {};
+  for (const name of SOURCE_FILES) {
+    const pinned = manifest.files?.[name];
+    if (!pinned) throw new Error(`sources.json has no entry for ${name}`);
+    const raw = zlib.gunzipSync(fs.readFileSync(path.join(sourceDir, `${name}.gz`)));
+    const sha256 = crypto.createHash("sha256").update(raw).digest("hex");
+    if (sha256 !== pinned.sha256 || raw.length !== pinned.bytes) {
+      throw new Error(`${name} does not match its pinned SHA-256 in sources.json — the vendored source has changed`);
+    }
+    texts[name] = raw.toString("utf8");
+  }
+  return texts;
+}
+
+export function parseSources(texts) {
+  return {
+    keyEnglish: parseExportedArray(texts["key_english.js"], "KEY_ENGLISH"),
+    versionKey: parseExportedArray(texts["bible_version_key.js"], "BIBLE_VERSION"),
+    rowsByVersion: Object.fromEntries(VERSIONS.map((v) => [v.id, parseExportedArray(texts[v.file], v.exportName)])),
+  };
+}
+
+/** Every generated path currently on disk under outDir (relative, "/"-separated). Any subdirectory is a generated translation dir. */
+function existingOutputs(outDir) {
+  const found = [];
+  if (!fs.existsSync(outDir)) return found;
+  for (const entry of fs.readdirSync(outDir, { withFileTypes: true })) {
+    if (entry.isFile() && ["metadata.json", "verse-counts.json", "loaders.ts"].includes(entry.name)) found.push(entry.name);
+    if (entry.isDirectory()) {
+      for (const name of fs.readdirSync(path.join(outDir, entry.name))) if (name.endsWith(".json")) found.push(`${entry.name}/${name}`);
+    }
+  }
+  return found;
+}
+
+function writeOutputs(outDir, files) {
+  let written = 0;
+  let removed = 0;
+  for (const rel of existingOutputs(outDir)) {
+    if (!files.has(rel)) {
+      fs.rmSync(path.join(outDir, rel));
+      removed++;
+    }
+  }
+  // Drop translation directories left empty (e.g. a translation that is no longer approved).
+  if (fs.existsSync(outDir)) {
+    for (const entry of fs.readdirSync(outDir, { withFileTypes: true })) {
+      const dir = path.join(outDir, entry.name);
+      if (entry.isDirectory() && fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+    }
+  }
+  for (const [rel, content] of files) {
+    const target = path.join(outDir, rel);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    if (fs.existsSync(target) && fs.readFileSync(target, "utf8") === content) continue;
+    fs.writeFileSync(target, content);
+    written++;
+  }
+  return { written, removed };
+}
+
+function checkOutputs(outDir, files) {
+  const problems = [];
+  for (const [rel, content] of files) {
+    const target = path.join(outDir, rel);
+    if (!fs.existsSync(target)) problems.push(`missing ${rel}`);
+    else if (fs.readFileSync(target, "utf8") !== content) problems.push(`outdated ${rel}`);
+  }
+  for (const rel of existingOutputs(outDir)) if (!files.has(rel)) problems.push(`stale ${rel}`);
+  return problems;
 }
 
 function main() {
-  // ---- KJV verses ----------------------------------------------------
-  const kjvRaw = loadJsArrayExport(path.join(OLD_APP_BIBLES_DIR, "t_kjv.js"), "KJV");
-  if (!Array.isArray(kjvRaw) || kjvRaw.length === 0) {
-    throw new Error("Parsed KJV data is empty or not an array");
-  }
+  const args = parseArgs(process.argv.slice(2));
+  const log = (...msg) => { if (!args.quiet) console.log(...msg); };
+  const sourceDir = path.resolve(REPO_ROOT, args.source);
+  const outDir = path.resolve(REPO_ROOT, args.out);
 
-  const verses = kjvRaw.map((row, i) => {
-    const f = row.field;
-    if (!Array.isArray(f) || f.length !== 5) {
-      throw new Error(`Row ${i} has unexpected shape: ${JSON.stringify(row)}`);
+  const library = buildBible(parseSources(readVendoredSources(sourceDir)));
+  const files = renderBibleFiles(library);
+  const bookFiles = [...files.keys()].filter((k) => k.includes("/")).length;
+
+  if (args.report) fs.writeFileSync(path.resolve(process.cwd(), args.report), `${JSON.stringify(library.report, null, 2)}\n`);
+
+  if (args.check) {
+    const problems = checkOutputs(outDir, files);
+    if (problems.length) {
+      console.error(`[bible] Generated data is out of date (${problems.length} difference(s)), e.g.:\n  ${problems.slice(0, 10).join("\n  ")}`);
+      console.error("[bible] Run `npm run bible:generate`.");
+      process.exit(1);
     }
-    const [id, book, chapter, verse, text] = f;
-    if (typeof text !== "string" || text.length === 0) {
-      throw new Error(`Row ${i} (id ${id}) has empty/non-string text`);
+    log(`[bible] OK — ${VERSIONS.length} translations, ${bookFiles} book files up to date.`);
+    return;
+  }
+
+  const { written, removed } = writeOutputs(outDir, files);
+  log(`[bible] Generated ${VERSIONS.length} translations (${VERSIONS.map((v) => v.id.toUpperCase()).join(", ")}), ${library.books.length} books, ${bookFiles} book files -> ${args.out} (${written} written, ${removed} stale removed)`);
+  for (const v of VERSIONS) {
+    const r = library.report.versions[v.id];
+    const omitted = r.omitted.map((o) => o.ref).join(", ") || "none";
+    log(`[bible]   ${v.id.toUpperCase()}: ${r.versesWithText} verses with text; omitted: ${omitted}`);
+    if (r.cleanup.versesChanged) {
+      log(
+        `[bible]   ${v.id.toUpperCase()} cleanup: ${r.cleanup.quotesUnescaped} quotation marks unescaped in ${r.cleanup.versesWithQuotesUnescaped} verses; ` +
+          `${r.cleanup.footnotesRemoved} footnotes removed from ${r.cleanup.versesWithFootnotesRemoved} verses`,
+      );
     }
-    return { id, book, chapter, verse, text };
-  });
-
-  // Sanity: same word should now appear unmangled.
-  const gen2v5 = verses.find((v) => v.book === 1 && v.chapter === 2 && v.verse === 5);
-  if (!gen2v5 || gen2v5.text.includes('"field"')) {
-    throw new Error(`Corruption check failed — Genesis 2:5 reads: ${gen2v5?.text}`);
   }
-
-  const bookNumbers = new Set(verses.map((v) => v.book));
-  if (bookNumbers.size !== 66) {
-    throw new Error(`Expected 66 distinct books, found ${bookNumbers.size}`);
-  }
-
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, "kjv.json"), JSON.stringify(verses));
-  console.log(`Wrote ${verses.length} verses across ${bookNumbers.size} books -> src/bible/data/kjv.json`);
-
-  // ---- Book metadata ---------------------------------------------------
-  const keyEnglishRaw = loadJsArrayExport(path.join(OLD_APP_BIBLES_DIR, "key_english.js"), "KEY_ENGLISH");
-  if (!Array.isArray(keyEnglishRaw) || keyEnglishRaw.length !== 66) {
-    throw new Error(`Expected 66 book entries in key_english.js, found ${keyEnglishRaw?.length}`);
-  }
-
-  const books = keyEnglishRaw
-    .map((b) => ({
-      number: b.b,
-      name: b.n,
-      chapterCount: b.c,
-      testament: b.t === "NT" ? "NT" : "OT",
-      group: b.g,
-    }))
-    .sort((a, b) => a.number - b.number);
-
-  const bookMismatch = books.find((b) => {
-    const actualMax = Math.max(...verses.filter((v) => v.book === b.number).map((v) => v.chapter));
-    return actualMax !== b.chapterCount;
-  });
-  if (bookMismatch) {
-    throw new Error(
-      `Book "${bookMismatch.name}" claims ${bookMismatch.chapterCount} chapters but verse data has a different max chapter`
-    );
-  }
-
-  const booksTs = `// AUTO-GENERATED by scripts/generate-bible-data.mjs — do not hand-edit.
-// Source: /Users/appdev/jerur/assets/data/bibles/key_english.js (old Jerur app), reshaped.
-import type { BibleBook } from "../types";
-
-export const BIBLE_BOOKS: BibleBook[] = ${JSON.stringify(books, null, 2)};
-`;
-  fs.writeFileSync(path.join(OUT_DIR, "books.ts"), booksTs);
-  console.log(`Wrote ${books.length} books -> src/bible/data/books.ts`);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`[bible] ${error.message}`);
+    process.exit(1);
+  }
+}

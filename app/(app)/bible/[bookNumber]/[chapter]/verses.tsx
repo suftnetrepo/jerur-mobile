@@ -7,6 +7,8 @@ import { Text } from "../../../../../src/components/text";
 import { FeatureGate } from "../../../../../src/components/FeatureGate";
 import { BibleChapterGrid, useBibleGridWidth } from "../../../../../src/components/BibleChapterGrid";
 import { getBook, getVerseCount } from "../../../../../src/bible/bible-lookup";
+import { DEFAULT_BIBLE_VERSION } from "../../../../../src/bible/bible-books";
+import { useBibleVersion } from "../../../../../src/bible/use-bible-version";
 import { Platform } from "react-native";
 import { COLORS, ICON_TONES , isDarkTheme } from "../../../../../src/theme/colors";
 import { SHADOW_CARD } from "../../../../../src/theme/shadows";
@@ -34,7 +36,12 @@ function BibleVerseSelectionScreenContent() {
   const chapter = Number(chapterParam);
 
   const book = useMemo(() => getBook(bookNumber), [bookNumber]);
-  const verseCount = useMemo(() => getVerseCount(bookNumber, chapter), [bookNumber, chapter]);
+  // Verse numbers come from the selected translation's verse-count table (no text loaded).
+  const { version } = useBibleVersion();
+  const verseCount = useMemo(
+    () => getVerseCount(version ?? DEFAULT_BIBLE_VERSION, bookNumber, chapter),
+    [version, bookNumber, chapter],
+  );
   const gridWidth = useBibleGridWidth(H_PAD);
 
   if (!book) {

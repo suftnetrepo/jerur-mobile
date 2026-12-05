@@ -17,6 +17,7 @@ import { BibleBookRow } from "../../../src/components/BibleBookRow";
 import { ReaderFontSizePopup } from "../../../src/components/ReaderFontSizePopup";
 import { SpringChip } from "../../../src/components/SpringChip";
 import { getBooks } from "../../../src/bible/bible-books";
+import { ensureBibleVersionLoaded } from "../../../src/bible/version-preference";
 import type { BibleBook } from "../../../src/bible/types";
 import { useBookListFontSize } from "../../../src/bible/use-book-list-font-size";
 import { COLORS, FORM_FIELD_COLORS, ICON_TONES, isDarkTheme } from "../../../src/theme/colors";
@@ -46,6 +47,9 @@ function BibleScreenContent() {
   useEffect(() => {
     const task = InteractionManager.runAfterInteractions(() => {
       setBooks(getBooks());
+      // Read the saved translation now (AsyncStorage only, no Bible text) so
+      // the reader opens straight into it.
+      ensureBibleVersionLoaded();
     });
     return () => task.cancel();
   }, []);

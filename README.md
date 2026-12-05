@@ -65,6 +65,44 @@ npm run hymns:check      # verify the generated data matches the source (writes 
 - Cloud builds (e.g. EAS) only see committed files plus anything not ignored, so they would
   produce an empty library unless the hymn source is supplied to the build another way.
 
+## Bible library
+
+The Bible ships four public-domain translations, fully offline: **KJV** (default), **ASV**,
+**WEB** and **YLT**. The source is vendored in `assets/bible-sources/` (gzipped `t_kjv.js`,
+`t_asv.js`, `t_web.js`, `t_ylt.js`, `key_english.js`, `bible_version_key.js`) and pinned by
+SHA-256 in `assets/bible-sources/sources.json`. The data generated from it is not committed;
+`npm install` regenerates it (`postinstall`).
+
+```bash
+npm run bible:generate   # assets/bible-sources -> src/bible/data/ (metadata.json, verse-counts.json, loaders.ts, <version>/<book>.json)
+npm run bible:check      # verify the generated data matches the source (writes nothing)
+npm run bible:vendor -- --from <path-to>/jerur/assets/data/bibles   # refresh the vendored source (rare)
+```
+
+- Output: `metadata.json` (books, chapter counts, translations, omitted verses), `verse-counts.json`
+  (verse counts per translation, book and chapter) and 264 book files (66 books x 4 translations),
+  each holding that book's chapters as arrays of verse text. Verse *n* is at index *n - 1*.
+- The start, book, chapter and verse screens read only `metadata.json` and `verse-counts.json`.
+  Each book file sits behind a lazy `require` in `loaders.ts`, so opening a chapter loads only
+  that book of the selected translation.
+- Only these four translations are accepted; any other (e.g. BBE) fails the build. The source
+  folder `bibles json` (corrupted JSON) must not be used. Vendor from the `.js` sources instead.
+- KJV, ASV and YLT text is used exactly as in the source. WEB gets two fixes for conversion
+  errors, and nothing else: escaped quote marks (`\"` → `"`) are restored, and inline editorial
+  footnotes in braces (`{TR adds …}`) are removed.
+- Verses a translation leaves out are never filled from another translation. They are listed
+  with a reason in `KNOWN_OMITTED_VERSES` (`scripts/lib/bible-source.mjs`) and the reader shows
+  them as a verse number with a dash:
+  - all translations: 3 John 1:15 (an empty placeholder; the chapter has 14 verses);
+  - WEB: Luke 17:36, Acts 8:37, 15:34 and 24:7 (footnote-only), and Romans 16:25–27 (WEB prints
+    this doxology at the end of Romans 14).
+
+  The build fails on any other empty or missing verse, a verse outside the KJV versification,
+  duplicated or out-of-order rows, or leftover corrupted characters.
+- The reader's translation is chosen from the badge in its header and saved on the device
+  (`bible-reader-version`, default KJV). Shared text and text added to notes carry the
+  translation label, e.g. `John 3:16 (WEB)`.
+
 ## The core flow — read this before touching anything else
 
 1. **First launch, or no church selected yet** → `app/(select-church)/index.tsx`. Search by name/

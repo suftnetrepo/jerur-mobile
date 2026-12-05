@@ -1,5 +1,5 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Share, Text as RNText } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
@@ -18,28 +18,33 @@ import { FeatureGate } from "../../../../src/components/FeatureGate";
 import { BibleReaderToolbar } from "../../../../src/components/BibleReaderToolbar";
 import { BibleVerseSelectionBar } from "../../../../src/components/BibleVerseSelectionBar";
 import { ReaderFontSizePopup } from "../../../../src/components/ReaderFontSizePopup";
+import { BibleVersionPopup } from "../../../../src/components/BibleVersionPopup";
 import {
   BibleChapterGrid,
   useBibleGridWidth,
 } from "../../../../src/components/BibleChapterGrid";
 import {
   getBook,
-  getVerse,
-  getVerses,
+  getChapter,
   getPreviousChapterRef,
   getNextChapterRef,
+  resolveVerse,
+  type BibleChapter,
 } from "../../../../src/bible/bible-lookup";
+import { getBibleVersion } from "../../../../src/bible/bible-books";
 import {
   formatShareText,
   formatVerseReference,
   formatNoteAppendText,
 } from "../../../../src/bible/share-text";
 import { useReaderFontSize } from "../../../../src/bible/use-reader-font-size";
+import { useBibleVersion } from "../../../../src/bible/use-bible-version";
 import { appendToMarkedNote } from "../../../../src/notes/marked-note";
 import { COLORS , isDarkTheme } from "../../../../src/theme/colors";
-import type { BibleVerse } from "../../../../src/bible/types";
+import type { BibleVerse, BibleVerseSlot, BibleVersionId } from "../../../../src/bible/types";
 
 const H_PAD = 24;
+const SELECTED_BACKGROUND = { backgroundColor: "rgba(217,164,65,0.24)" };
 
 export default function BibleChapterReaderScreen() {
   return (
@@ -61,22 +66,69 @@ type Selection = { anchor: number; start: number; end: number };
  * without restructuring the reader into a Text-per-verse-per-row layout.
  */
 function estimateVerseOffsetRatio(
-  verses: BibleVerse[],
+  slots: BibleVerseSlot[],
   targetVerse: number,
 ): number | null {
   let totalChars = 0;
   let offsetChars = 0;
   let found = false;
-  for (const v of verses) {
-    if (v.verse === targetVerse) {
+  for (const slot of slots) {
+    if (slot.verse === targetVerse) {
       offsetChars = totalChars;
       found = true;
     }
-    totalChars += v.text.length + 6; // + a rough allowance for the "  N " verse-number prefix
+    totalChars += (slot.text?.length ?? 1) + 6; // + a rough allowance for the "  N " verse-number prefix
   }
   if (!found || totalChars === 0) return null;
   return offsetChars / totalChars;
 }
+
+/**
+ * One verse inside the flowing paragraph. Memoised with stable callbacks so
+ * selecting a verse re-renders only the spans whose selected state changed,
+ * not the whole chapter (Psalm 119 has 176 of them).
+ */
+const VerseSpan = memo(function VerseSpan({
+  slot,
+  isSelected,
+  fontSize,
+  onPress,
+  onLongPress,
+}: {
+  slot: BibleVerseSlot;
+  isSelected: boolean;
+  fontSize: number;
+  onPress: (verse: number) => void;
+  onLongPress: (verse: number) => void;
+}) {
+  const numberStyle = { fontSize: Math.round(fontSize * 0.6), fontWeight: "800" as const, color: COLORS.gold };
+  if (slot.text === null) {
+    // The translation legitimately has no text here (e.g. WEB's footnote-only
+    // verses): show the number with a dash rather than hiding the gap or
+    // borrowing another translation's text.
+    return (
+      <RNText
+        accessible
+        accessibilityLabel={`Verse ${slot.verse} is not included in this translation`}
+      >
+        <RNText style={numberStyle}>{`  ${slot.verse} `}</RNText>
+        <RNText style={{ fontSize, color: COLORS.inkSoftest, fontWeight: "400" }}>{"— "}</RNText>
+      </RNText>
+    );
+  }
+  return (
+    <RNText
+      onPress={() => onPress(slot.verse)}
+      onLongPress={() => onLongPress(slot.verse)}
+      suppressHighlighting
+      style={isSelected ? SELECTED_BACKGROUND : undefined}
+      accessibilityState={{ selected: isSelected }}
+    >
+      <RNText style={numberStyle}>{`  ${slot.verse} `}</RNText>
+      <RNText style={{ fontSize, color: COLORS.ink, fontWeight: "400" }}>{`${slot.text} `}</RNText>
+    </RNText>
+  );
+});
 
 function BibleChapterReaderScreenContent() {
   const {
@@ -91,12 +143,18 @@ function BibleChapterReaderScreenContent() {
   const bookNumber = Number(bookNumberParam);
   const chapter = Number(chapterParam);
 
+  // Null only for the first few ms of a session while the stored choice is
+  // read: nothing is rendered rather than flashing the wrong translation.
+  const { version, setVersion } = useBibleVersion();
+  const versionInfo = getBibleVersion(version);
+
   const book = useMemo(() => getBook(bookNumber), [bookNumber]);
-  // Indexed Map lookup (see bible-lookup.ts) - not a scan of the 31,103-verse dataset.
-  const verses = useMemo(
-    () => getVerses(bookNumber, chapter),
-    [bookNumber, chapter],
+  // Loads only this book of this translation (see bible-lookup.ts).
+  const chapterData: BibleChapter | null = useMemo(
+    () => (version ? getChapter(version, bookNumber, chapter) : null),
+    [version, bookNumber, chapter],
   );
+  const verses = chapterData?.verses ?? [];
   const previousRef = useMemo(
     () => getPreviousChapterRef(bookNumber, chapter),
     [bookNumber, chapter],
@@ -114,9 +172,11 @@ function BibleChapterReaderScreenContent() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [fontSizePopupVisible, setFontSizePopupVisible] = useState(false);
   const [chapterPopupVisible, setChapterPopupVisible] = useState(false);
+  const [versionPopupVisible, setVersionPopupVisible] = useState(false);
 
   // Selection resets whenever the chapter itself changes (navigating away
   // and back shouldn't leave a stale highlight from a different chapter).
+  // A translation change keeps it (see handleSelectVersion).
   useEffect(() => {
     setSelection(null);
   }, [bookNumber, chapter]);
@@ -137,6 +197,12 @@ function BibleChapterReaderScreenContent() {
     setTargetVerse(verseParam ? Number(verseParam) : null);
   }, [bookNumber, chapter, verseParam]);
 
+  // Reading position, kept across a translation change as a fraction of the
+  // chapter's height (texts differ in length, so a raw offset would drift).
+  const scrollY = useRef(0);
+  const textHeight = useRef(0);
+  const pendingScrollRatio = useRef<number | null>(null);
+
   const selectedVerses = useMemo(() => {
     if (!selection) return [];
     return verses.filter(
@@ -144,7 +210,7 @@ function BibleChapterReaderScreenContent() {
     );
   }, [selection, verses]);
 
-  function handleVersePress(verseNumber: number) {
+  const handleVersePress = useCallback((verseNumber: number) => {
     setSelection((current) => {
       if (!current)
         return { anchor: verseNumber, start: verseNumber, end: verseNumber };
@@ -154,11 +220,13 @@ function BibleChapterReaderScreenContent() {
       const hi = Math.max(current.anchor, verseNumber);
       return { anchor: current.anchor, start: lo, end: hi };
     });
-  }
+  }, []);
 
   async function saveToMarkedNote(targetVerses: BibleVerse[]) {
     if (!book || targetVerses.length === 0) return;
-    const text = formatNoteAppendText(book, chapter, targetVerses);
+    // The note records the translation the text came from; switching later
+    // doesn't touch what's already saved.
+    const text = formatNoteAppendText(book, chapter, targetVerses, versionInfo.abbreviation);
     const result = await appendToMarkedNote(text);
     if (result) {
       // Stay on the reader - the user should keep reading, not get bounced to Notes.
@@ -172,17 +240,39 @@ function BibleChapterReaderScreenContent() {
     }
   }
 
-  function handleVerseLongPress(verseNumber: number) {
-    const verse = getVerse(bookNumber, chapter, verseNumber);
+  // Long-press needs the latest chapter/translation; routed through a ref so
+  // the callback handed to every VerseSpan stays the same object.
+  const longPressRef = useRef<(verseNumber: number) => void>(() => {});
+  longPressRef.current = (verseNumber: number) => {
+    const verse = verses.find((v) => v.verse === verseNumber);
     if (verse) saveToMarkedNote([verse]);
+  };
+  const handleVerseLongPress = useCallback((verseNumber: number) => longPressRef.current(verseNumber), []);
+
+  function handleSelectVersion(nextVersion: BibleVersionId) {
+    setVersionPopupVisible(false);
+    if (nextVersion === version) return;
+    pendingScrollRatio.current = textHeight.current > 0 ? scrollY.current / textHeight.current : null;
+    // Keep the selection unless none of it exists in the new translation
+    // (e.g. a verse WEB omits): then say so instead of quietly moving it.
+    if (selection && book) {
+      const next = getChapter(nextVersion, bookNumber, chapter).verses;
+      const stillPresent = next.some((v) => v.verse >= selection.start && v.verse <= selection.end);
+      if (!stillPresent) {
+        setSelection(null);
+        const label = selection.start === selection.end ? `${book.name} ${chapter}:${selection.start}` : `${book.name} ${chapter}:${selection.start}-${selection.end}`;
+        toast.info(`${label} isn't in the ${getBibleVersion(nextVersion).abbreviation}`, "That translation leaves it out; your selection was cleared.");
+      }
+    }
+    setVersion(nextVersion);
   }
 
   function shareChapterOrSelection() {
     if (!book) return;
     const text =
       selectedVerses.length > 0
-        ? formatShareText(book, chapter, selectedVerses)
-        : formatShareText(book, chapter, verses, { wholeChapter: true });
+        ? formatShareText(book, chapter, selectedVerses, versionInfo.abbreviation)
+        : formatShareText(book, chapter, verses, versionInfo.abbreviation, { wholeChapter: true });
     Share.share({ message: text });
   }
 
@@ -193,6 +283,31 @@ function BibleChapterReaderScreenContent() {
   function goToNext() {
     if (!nextRef) return;
     router.replace(`/bible/${nextRef.book}/${nextRef.chapter}` as any);
+  }
+
+  function handleTextLayout(height: number) {
+    textHeight.current = height;
+    if (pendingScrollRatio.current != null) {
+      scrollRef.current?.scrollTo({ y: Math.max(0, height * pendingScrollRatio.current), animated: false });
+      pendingScrollRatio.current = null;
+      return;
+    }
+    if (targetVerse == null || !version || !chapterData || !book) return;
+    // The requested verse may not exist in this translation: go to the
+    // nearest verse that does and say so, rather than labelling it as the
+    // one that was asked for.
+    const resolved = resolveVerse(version, bookNumber, chapter, targetVerse);
+    setTargetVerse(null);
+    if (!resolved) return;
+    if (!resolved.exact) {
+      toast.info(
+        `${book.name} ${chapter}:${targetVerse} isn't in the ${versionInfo.abbreviation}`,
+        `Showing verse ${resolved.verse}, the nearest one.`,
+      );
+    }
+    const ratio = estimateVerseOffsetRatio(chapterData.slots, resolved.verse);
+    if (ratio == null) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, height * ratio - 24), animated: false });
   }
 
   if (!book) {
@@ -245,12 +360,18 @@ function BibleChapterReaderScreenContent() {
             paddingHorizontal={10}
             paddingVertical={5}
           >
-            <Stack
-              horizontal
+            <StyledPressable
+              onPress={() => setVersionPopupVisible(true)}
+              disabled={!version}
+              flexDirection="row"
+              alignItems="center"
+              gap={3}
               paddingHorizontal={10}
               paddingVertical={5}
               borderRadius={20}
               backgroundColor={COLORS.goldPale}
+              accessibilityRole="button"
+              accessibilityLabel={`Translation: ${versionInfo.name}. Change translation`}
             >
               <Text
                 variant="overline"
@@ -258,9 +379,10 @@ function BibleChapterReaderScreenContent() {
                 fontWeight="800"
                 color={COLORS.goldDeep}
               >
-                KJV
+                {version ? versionInfo.abbreviation : " "}
               </Text>
-            </Stack>
+              <Icon name="chevron-down" size={13} color={COLORS.goldDeep} />
+            </StyledPressable>
             <StyledPressable onPress={() => router.push(`/notes` as any)}>
               <StyledShape
                 cycle
@@ -284,60 +406,43 @@ function BibleChapterReaderScreenContent() {
 
       <StyledScrollView
         ref={scrollRef}
-       
+        scrollEventThrottle={64}
+        onScrollBeginDrag={() => {
+          pendingScrollRatio.current = null;
+        }}
+        onScroll={(e: { nativeEvent: { contentOffset: { y: number } } }) => {
+          scrollY.current = e.nativeEvent.contentOffset.y;
+        }}
         contentContainerStyle={{ paddingHorizontal: H_PAD, paddingBottom: 24 }}
       >
         {/* Flowing paragraph, not one row per verse - reads like scripture, not a list. */}
-        <RNText
-          style={{ lineHeight: fontSize * 1.7 }}
-          onLayout={(e) => {
-            if (targetVerse == null) return;
-            const ratio = estimateVerseOffsetRatio(verses, targetVerse);
-            if (ratio == null) return;
-            scrollRef.current?.scrollTo({
-              y: Math.max(0, e.nativeEvent.layout.height * ratio - 24),
-              animated: false,
-            });
-            setTargetVerse(null);
-          }}
-        >
-          {verses.map((verse) => {
-            const isSelected =
-              !!selection &&
-              verse.verse >= selection.start &&
-              verse.verse <= selection.end;
-            return (
-              <RNText
-                key={verse.verse}
-                onPress={() => handleVersePress(verse.verse)}
-                onLongPress={() => handleVerseLongPress(verse.verse)}
-                suppressHighlighting
-                style={
-                  isSelected
-                    ? { backgroundColor: "rgba(217,164,65,0.24)" }
-                    : undefined
+        {chapterData ? (
+          <RNText
+            style={{ lineHeight: fontSize * 1.7 }}
+            onLayout={(e) => handleTextLayout(e.nativeEvent.layout.height)}
+          >
+            {chapterData.slots.map((slot) => (
+              <VerseSpan
+                key={slot.verse}
+                slot={slot}
+                isSelected={
+                  !!selection &&
+                  slot.verse >= selection.start &&
+                  slot.verse <= selection.end
                 }
-              >
-                <RNText
-                  style={{
-                    fontSize: Math.round(fontSize * 0.6),
-                    fontWeight: "800",
-                    color: COLORS.gold,
-                  }}
-                >{`  ${verse.verse} `}</RNText>
-                <RNText
-                  style={{ fontSize, color: COLORS.ink, fontWeight: "400" }}
-                >{`${verse.text} `}</RNText>
-              </RNText>
-            );
-          })}
-        </RNText>
+                fontSize={fontSize}
+                onPress={handleVersePress}
+                onLongPress={handleVerseLongPress}
+              />
+            ))}
+          </RNText>
+        ) : null}
       </StyledScrollView>
 
       <Stack paddingHorizontal={16} paddingBottom={16} paddingTop={8}>
-        {selection ? (
+        {selection && selectedVerses.length > 0 ? (
           <BibleVerseSelectionBar
-            referenceLabel={formatVerseReference(book, chapter, selectedVerses)}
+            referenceLabel={`${formatVerseReference(book, chapter, selectedVerses)} (${versionInfo.abbreviation})`}
             onShare={shareChapterOrSelection}
             onAddToNote={() => saveToMarkedNote(selectedVerses)}
             onClear={() => setSelection(null)}
@@ -366,6 +471,15 @@ function BibleChapterReaderScreenContent() {
         onIncrease={increase}
         onReset={reset}
       />
+
+      {version ? (
+        <BibleVersionPopup
+          visible={versionPopupVisible}
+          onClose={() => setVersionPopupVisible(false)}
+          selected={version}
+          onSelect={handleSelectVersion}
+        />
+      ) : null}
 
       <Popup
         visible={chapterPopupVisible}
