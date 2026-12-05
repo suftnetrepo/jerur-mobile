@@ -1,54 +1,155 @@
 #!/usr/bin/env node
 /**
- * One-time (re-runnable) generator: produces src/hymns/data/hymns.json from
- * the old Jerur app's hymn source.
+ * Generates the hymn library from the Markdown hymnal.
  *
- * NOT bundled into the app — this only runs at data-prep time, from a
- * developer machine that has the old /Users/appdev/jerur checkout available.
+ *   npm run hymns:generate            assets/hymns/*.md -> src/hymns/data/
+ *   npm run hymns:check               fail if src/hymns/data/ is out of date (writes nothing)
  *
- * Unlike the Bible data (see generate-bible-data.mjs), there is no parallel
- * pre-built JSON copy of the hymns to worry about being corrupted — this is
- * the only copy, so it's a straight reshape/validate of
- * assets/data/hymns/index.js's `HYMNS` export. No lyrics are altered.
+ * Outputs (all generated — never edit by hand):
+ *   src/hymns/data/index.json         [{ id, title }] naturally sorted — the only data the list/search touches
+ *   src/hymns/data/songs/<id>.json    one full hymn per file
+ *   src/hymns/data/loaders.ts         { [id]: () => require("./songs/<id>.json") } — lazy, statically resolvable
+ *
+ * Options:
+ *   --source <dir>            source directory            (default: assets/hymns)
+ *   --out <dir>               output data directory       (default: src/hymns/data)
+ *   --check                   compare instead of writing; exit 1 on any difference
+ *   --allow-missing-source    if the source dir is absent, keep any existing output, or write an
+ *                             empty library so a fresh checkout still builds (used by postinstall)
+ *   --quiet                   only print errors and warnings
+ *
+ * Paths are resolved relative to the repository, never absolute, and output
+ * is byte-for-byte deterministic for unchanged input.
+ *
+ * DISTRIBUTION NOTE: assets/hymns and the generated lyric files are kept out
+ * of Git (.gitignore) until the project owner authorises publishing the hymn
+ * texts; the GitHub repository is public. Builds made on a machine that has
+ * the source include all hymns. A checkout without it builds with an empty
+ * hymn library (the list shows an empty state) and prints a warning here.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildLibrary, renderLibraryFiles } from "./lib/hymn-markdown.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OLD_APP_HYMNS_FILE = "/Users/appdev/jerur/assets/data/hymns/index.js";
-const OUT_DIR = path.join(__dirname, "..", "src", "hymns", "data");
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function loadJsArrayExport(filePath, exportName) {
-  const src = fs.readFileSync(filePath, "utf8");
-  const marker = `export const ${exportName} = `;
-  const start = src.indexOf(marker);
-  if (start === -1) throw new Error(`Could not find "${marker}" in ${filePath}`);
-  let literal = src.slice(start + marker.length).trim();
-  if (literal.endsWith(";")) literal = literal.slice(0, -1);
-  // eslint-disable-next-line no-new-func -- trusted local source file, build-time only, never shipped.
-  return new Function(`"use strict"; return (${literal});\n`)();
+function parseArgs(argv) {
+  const args = { source: "assets/hymns", out: "src/hymns/data", check: false, allowMissingSource: false, quiet: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--source") args.source = argv[++i];
+    else if (arg === "--out") args.out = argv[++i];
+    else if (arg === "--check") args.check = true;
+    else if (arg === "--allow-missing-source") args.allowMissingSource = true;
+    else if (arg === "--quiet") args.quiet = true;
+    else throw new Error(`Unknown argument: ${arg}`);
+  }
+  if (!args.source || !args.out) throw new Error("--source and --out need a directory");
+  return args;
+}
+
+function readSource(dir) {
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name)
+    .sort()
+    .map((name) => ({ name, text: fs.readFileSync(path.join(dir, name), "utf8") }));
+}
+
+/** Every generated path currently on disk under outDir (relative, "/"-separated). */
+function existingOutputs(outDir) {
+  const found = [];
+  for (const name of ["index.json", "loaders.ts"]) if (fs.existsSync(path.join(outDir, name))) found.push(name);
+  const songsDir = path.join(outDir, "songs");
+  if (fs.existsSync(songsDir)) {
+    for (const name of fs.readdirSync(songsDir)) if (name.endsWith(".json")) found.push(`songs/${name}`);
+  }
+  return found;
+}
+
+function writeOutputs(outDir, files) {
+  fs.mkdirSync(path.join(outDir, "songs"), { recursive: true });
+  let written = 0;
+  let removed = 0;
+  for (const rel of existingOutputs(outDir)) {
+    if (!files.has(rel)) {
+      fs.rmSync(path.join(outDir, rel));
+      removed++;
+    }
+  }
+  for (const [rel, content] of files) {
+    const target = path.join(outDir, rel);
+    // Skip unchanged files so re-runs don't touch mtimes (keeps Metro's cache warm).
+    if (fs.existsSync(target) && fs.readFileSync(target, "utf8") === content) continue;
+    fs.writeFileSync(target, content);
+    written++;
+  }
+  return { written, removed };
+}
+
+function checkOutputs(outDir, files) {
+  const problems = [];
+  for (const [rel, content] of files) {
+    const target = path.join(outDir, rel);
+    if (!fs.existsSync(target)) problems.push(`missing ${rel}`);
+    else if (fs.readFileSync(target, "utf8") !== content) problems.push(`outdated ${rel}`);
+  }
+  for (const rel of existingOutputs(outDir)) if (!files.has(rel)) problems.push(`stale ${rel}`);
+  return problems;
 }
 
 function main() {
-  const raw = loadJsArrayExport(OLD_APP_HYMNS_FILE, "HYMNS");
-  if (!Array.isArray(raw) || raw.length === 0) {
-    throw new Error("Parsed HYMNS data is empty or not an array");
+  const args = parseArgs(process.argv.slice(2));
+  const sourceDir = path.resolve(REPO_ROOT, args.source);
+  const outDir = path.resolve(REPO_ROOT, args.out);
+  const log = (...msg) => { if (!args.quiet) console.log(...msg); };
+
+  if (!fs.existsSync(sourceDir)) {
+    if (!args.allowMissingSource) throw new Error(`Hymn source directory not found: ${path.relative(REPO_ROOT, sourceDir)}`);
+    const hasOutput = fs.existsSync(path.join(outDir, "index.json")) && fs.existsSync(path.join(outDir, "loaders.ts"));
+    if (hasOutput) {
+      log(`[hymns] Source ${args.source} not present; keeping the existing generated library.`);
+      return;
+    }
+    console.warn(`[hymns] WARNING: source ${args.source} not present — writing an EMPTY hymn library so the app still builds.`);
+    console.warn("[hymns]          Add the hymn Markdown files and run `npm run hymns:generate` to include hymns.");
+    writeOutputs(outDir, renderLibraryFiles([]));
+    return;
   }
 
-  const seenIds = new Set();
-  const hymns = raw.map((h, i) => {
-    if (typeof h.id !== "string" || typeof h.title !== "string" || typeof h.content !== "string") {
-      throw new Error(`Hymn at index ${i} has unexpected shape: ${JSON.stringify(h).slice(0, 120)}`);
-    }
-    if (seenIds.has(h.id)) throw new Error(`Duplicate hymn id ${h.id}`);
-    seenIds.add(h.id);
-    return { id: h.id, title: h.title.trim(), content: h.content };
-  });
+  const { hymns, report } = buildLibrary(readSource(sourceDir));
+  const files = renderLibraryFiles(hymns);
 
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, "hymns.json"), JSON.stringify(hymns));
-  console.log(`Wrote ${hymns.length} hymns -> src/hymns/data/hymns.json`);
+  if (args.check) {
+    const problems = checkOutputs(outDir, files);
+    if (problems.length) {
+      console.error(`[hymns] Generated data is out of date (${problems.length} difference(s)), e.g.:\n  ${problems.slice(0, 10).join("\n  ")}`);
+      console.error("[hymns] Run `npm run hymns:generate`.");
+      process.exit(1);
+    }
+    log(`[hymns] OK — ${hymns.length} hymns up to date.`);
+    return;
+  }
+
+  const { written, removed } = writeOutputs(outDir, files);
+  log(`[hymns] Source: ${report.sourceMarkdownFiles} Markdown file(s) in ${args.source}`);
+  if (report.ignoredNonMarkdownFiles.length) log(`[hymns] Ignored non-Markdown files: ${report.ignoredNonMarkdownFiles.join(", ")}`);
+  log(`[hymns] Generated: ${report.generatedHymns} hymn(s) -> ${args.out} (${written} file(s) written, ${removed} stale file(s) removed)`);
+  log(`[hymns] Excluded: ${report.excluded.length}`);
+  for (const e of report.excluded) log(`[hymns]   - ${e.id}: ${e.reason} [${e.problem}]`);
+  log(
+    `[hymns] Copyright metadata (informational, not used for filtering): ` +
+      `${report.copyrightClassification["public-domain"]} public-domain, ${report.copyrightClassification.restricted} restricted`,
+  );
+  log(`[hymns] Verse numbers out of sequence (source order kept): ${report.hymnsWithOutOfSequenceVerseNumbers.length}`);
+  log(`[hymns] Hymns with performance notes: ${report.hymnsWithPerformanceNotes.join(", ") || "none"}`);
 }
 
-main();
+try {
+  main();
+} catch (error) {
+  console.error(`[hymns] ${error.message}`);
+  process.exit(1);
+}

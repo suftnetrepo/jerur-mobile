@@ -27,6 +27,41 @@ cp .env.example .env
 npx expo start
 ```
 
+Requires Node 22.18 or newer (the hymn generator and tests use Node's built-in TypeScript support).
+
+```bash
+npm test             # all tests (node:test, no extra dependencies)
+npm run typecheck    # tsc --noEmit
+```
+
+## Hymn library
+
+The Hymns feature ships ~2,700 hymns, fully offline. Its source is a Markdown hymnal,
+one file per hymn, in `assets/hymns/<id>.md`. The source **and the lyric data generated
+from it are not committed** (see `.gitignore`): publication of the hymn texts is pending the
+project owner's authorisation and this repository is public. Hymn content must be placed in
+`assets/hymns/` locally before building a release that should contain hymns.
+
+```bash
+npm run hymns:generate   # assets/hymns/*.md -> src/hymns/data/ (index.json, loaders.ts, songs/*.json)
+npm run hymns:check      # verify the generated data matches the source (writes nothing)
+```
+
+- `npm install` runs the generator automatically (`postinstall`). On a checkout without
+  `assets/hymns` it writes an **empty** library so the app still builds; the Hymns screen then
+  shows "Hymns aren't available". Check for the `[hymns] WARNING` line before cutting a release.
+- Generation is deterministic and fails loudly on duplicate ids, missing titles, empty verses or
+  any unexpected Markdown structure. The only records skipped are listed in
+  `KNOWN_INVALID_HYMNS` in `scripts/lib/hymn-markdown.mjs` (`99998`, a test entry, and `20228`,
+  an empty placeholder).
+- `index.json` (ids + titles) is all the list and search ever load. Each hymn's lyrics are a
+  separate module behind a lazy `require` in `loaders.ts`, evaluated only when that hymn opens.
+- Copyright classification is stored per hymn as metadata (`copyright.classification`); it is
+  not used to hide anything. Attribution, copyright and disclaimers are shown in the reader and
+  included when sharing.
+- Cloud builds (e.g. EAS) only see committed files plus anything not ignored, so they would
+  produce an empty library unless the hymn source is supplied to the build another way.
+
 ## The core flow — read this before touching anything else
 
 1. **First launch, or no church selected yet** → `app/(select-church)/index.tsx`. Search by name/
