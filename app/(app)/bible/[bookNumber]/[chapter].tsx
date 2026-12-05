@@ -1,11 +1,10 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Share, Text as RNText } from "react-native";
+import { FlatList, Platform, Share, StyleSheet, Text as RNText, type ViewToken } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledScrollView,
   Stack,
   Popup,
   useToast,
@@ -44,7 +43,7 @@ import { COLORS , isDarkTheme } from "../../../../src/theme/colors";
 import type { BibleVerse, BibleVerseSlot, BibleVersionId } from "../../../../src/bible/types";
 
 const H_PAD = 24;
-const SELECTED_BACKGROUND = { backgroundColor: "rgba(217,164,65,0.24)" };
+const SELECTED_BACKGROUND = { backgroundColor: "rgba(217,164,65,0.24)" } as const;
 
 export default function BibleChapterReaderScreen() {
   return (
@@ -57,38 +56,14 @@ export default function BibleChapterReaderScreen() {
 type Selection = { anchor: number; start: number; end: number };
 
 /**
- * Where a verse roughly sits within the flowing chapter paragraph, as a
- * 0-1 fraction of total character count. Not pixel-exact - the reader
- * renders one continuous <Text> (see the render below), and on iOS a
- * nested inline Text span has no native view of its own to report a real
- * onLayout position from (it's flattened into the parent's attributed
- * string). Character-position is a good enough proxy for scroll purposes
- * without restructuring the reader into a Text-per-verse-per-row layout.
+ * One verse as its own text block, numbered, the way the KJV is
+ * traditionally set. Each verse lays out independently: a chapter the size
+ * of Psalm 119 (176 verses) no longer has to be measured as one enormous
+ * paragraph, and selecting a verse re-renders and re-lays out only the
+ * verses whose selected state changed, never the whole chapter. Memoised
+ * with stable callbacks for the same reason.
  */
-function estimateVerseOffsetRatio(
-  slots: BibleVerseSlot[],
-  targetVerse: number,
-): number | null {
-  let totalChars = 0;
-  let offsetChars = 0;
-  let found = false;
-  for (const slot of slots) {
-    if (slot.verse === targetVerse) {
-      offsetChars = totalChars;
-      found = true;
-    }
-    totalChars += (slot.text?.length ?? 1) + 6; // + a rough allowance for the "  N " verse-number prefix
-  }
-  if (!found || totalChars === 0) return null;
-  return offsetChars / totalChars;
-}
-
-/**
- * One verse inside the flowing paragraph. Memoised with stable callbacks so
- * selecting a verse re-renders only the spans whose selected state changed,
- * not the whole chapter (Psalm 119 has 176 of them).
- */
-const VerseSpan = memo(function VerseSpan({
+const VerseBlock = memo(function VerseBlock({
   slot,
   isSelected,
   fontSize,
@@ -101,6 +76,7 @@ const VerseSpan = memo(function VerseSpan({
   onPress: (verse: number) => void;
   onLongPress: (verse: number) => void;
 }) {
+  const lineHeight = Math.round(fontSize * 1.7);
   const numberStyle = { fontSize: Math.round(fontSize * 0.6), fontWeight: "800" as const, color: COLORS.gold };
   if (slot.text === null) {
     // The translation legitimately has no text here (e.g. WEB's footnote-only
@@ -108,11 +84,12 @@ const VerseSpan = memo(function VerseSpan({
     // borrowing another translation's text.
     return (
       <RNText
+        style={[styles.verse, { lineHeight }]}
         accessible
         accessibilityLabel={`Verse ${slot.verse} is not included in this translation`}
       >
-        <RNText style={numberStyle}>{`  ${slot.verse} `}</RNText>
-        <RNText style={{ fontSize, color: COLORS.inkSoftest, fontWeight: "400" }}>{"— "}</RNText>
+        <RNText style={numberStyle}>{`${slot.verse}  `}</RNText>
+        <RNText style={{ fontSize, color: COLORS.inkSoftest, fontWeight: "400" }}>—</RNText>
       </RNText>
     );
   }
@@ -121,13 +98,21 @@ const VerseSpan = memo(function VerseSpan({
       onPress={() => onPress(slot.verse)}
       onLongPress={() => onLongPress(slot.verse)}
       suppressHighlighting
-      style={isSelected ? SELECTED_BACKGROUND : undefined}
+      style={[styles.verse, { lineHeight }, isSelected ? styles.selected : null]}
       accessibilityState={{ selected: isSelected }}
     >
-      <RNText style={numberStyle}>{`  ${slot.verse} `}</RNText>
-      <RNText style={{ fontSize, color: COLORS.ink, fontWeight: "400" }}>{`${slot.text} `}</RNText>
+      <RNText style={numberStyle}>{`${slot.verse}  `}</RNText>
+      <RNText style={{ fontSize, color: COLORS.ink, fontWeight: "400" }}>{slot.text}</RNText>
     </RNText>
   );
+});
+
+const verseKey = (slot: BibleVerseSlot) => String(slot.verse);
+const VIEWABILITY = { itemVisiblePercentThreshold: 30 };
+
+const styles = StyleSheet.create({
+  verse: { marginBottom: 6, paddingHorizontal: 4, borderRadius: 6 },
+  selected: SELECTED_BACKGROUND,
 });
 
 function BibleChapterReaderScreenContent() {
@@ -174,6 +159,16 @@ function BibleChapterReaderScreenContent() {
   const [chapterPopupVisible, setChapterPopupVisible] = useState(false);
   const [versionPopupVisible, setVersionPopupVisible] = useState(false);
 
+  // Stable, so the chapter popup's grid doesn't re-render while verses are selected.
+  const jumpToChapter = useCallback(
+    (newChapter: number) => {
+      setChapterPopupVisible(false);
+      router.replace(`/bible/${bookNumber}/${newChapter}` as any);
+    },
+    [bookNumber],
+  );
+  const chapterGridTone = useMemo(() => ({ bg: COLORS.goldPale, fg: COLORS.goldDeep }), []);
+
   // Selection resets whenever the chapter itself changes (navigating away
   // and back shouldn't leave a stale highlight from a different chapter).
   // A translation change keeps it (see handleSelectVersion).
@@ -184,12 +179,9 @@ function BibleChapterReaderScreenContent() {
   // Deep-scroll target set by the Verse Selection screen (?verse=15) - "Read
   // Full Chapter" via the FAB there omits the param, so this stays null and
   // the reader opens at the top exactly as it always has. Re-armed whenever
-  // a fresh verse param arrives (e.g. picking another verse while already
-  // on this chapter) and cleared the moment its onLayout below fires, so it
-  // only scrolls once per navigation, not on every re-render.
-  const scrollRef = useRef<{
-    scrollTo: (opts: { y: number; animated: boolean }) => void;
-  } | null>(null);
+  // a fresh verse param arrives and cleared once the list has scrolled to
+  // it, so it only scrolls once per navigation, not on every re-render.
+  const listRef = useRef<FlatList<BibleVerseSlot>>(null);
   const [targetVerse, setTargetVerse] = useState<number | null>(
     verseParam ? Number(verseParam) : null,
   );
@@ -197,11 +189,10 @@ function BibleChapterReaderScreenContent() {
     setTargetVerse(verseParam ? Number(verseParam) : null);
   }, [bookNumber, chapter, verseParam]);
 
-  // Reading position, kept across a translation change as a fraction of the
-  // chapter's height (texts differ in length, so a raw offset would drift).
-  const scrollY = useRef(0);
-  const textHeight = useRef(0);
-  const pendingScrollRatio = useRef<number | null>(null);
+  // Reading position, kept across a translation change as the verse at the
+  // top of the screen (texts differ in length, so a pixel offset would drift).
+  const topVerse = useRef<number | null>(null);
+  const pendingTopVerse = useRef<number | null>(null);
 
   const selectedVerses = useMemo(() => {
     if (!selection) return [];
@@ -241,7 +232,7 @@ function BibleChapterReaderScreenContent() {
   }
 
   // Long-press needs the latest chapter/translation; routed through a ref so
-  // the callback handed to every VerseSpan stays the same object.
+  // the callback handed to every VerseBlock stays the same object.
   const longPressRef = useRef<(verseNumber: number) => void>(() => {});
   longPressRef.current = (verseNumber: number) => {
     const verse = verses.find((v) => v.verse === verseNumber);
@@ -252,7 +243,7 @@ function BibleChapterReaderScreenContent() {
   function handleSelectVersion(nextVersion: BibleVersionId) {
     setVersionPopupVisible(false);
     if (nextVersion === version) return;
-    pendingScrollRatio.current = textHeight.current > 0 ? scrollY.current / textHeight.current : null;
+    pendingTopVerse.current = topVerse.current;
     // Keep the selection unless none of it exists in the new translation
     // (e.g. a verse WEB omits): then say so instead of quietly moving it.
     if (selection && book) {
@@ -285,30 +276,99 @@ function BibleChapterReaderScreenContent() {
     router.replace(`/bible/${nextRef.book}/${nextRef.chapter}` as any);
   }
 
-  function handleTextLayout(height: number) {
-    textHeight.current = height;
-    if (pendingScrollRatio.current != null) {
-      scrollRef.current?.scrollTo({ y: Math.max(0, height * pendingScrollRatio.current), animated: false });
-      pendingScrollRatio.current = null;
-      return;
-    }
-    if (targetVerse == null || !version || !chapterData || !book) return;
-    // The requested verse may not exist in this translation: go to the
-    // nearest verse that does and say so, rather than labelling it as the
-    // one that was asked for.
-    const resolved = resolveVerse(version, bookNumber, chapter, targetVerse);
+  // The requested verse may not exist in this translation: open at the
+  // nearest verse that does and say so, rather than labelling it as the one
+  // that was asked for.
+  const resolvedTarget = useMemo(
+    () => (targetVerse != null && version && chapterData ? resolveVerse(version, bookNumber, chapter, targetVerse) : null),
+    [targetVerse, version, chapterData, bookNumber, chapter],
+  );
+
+  // When the reader opens at a verse, the first render reaches down to it,
+  // so the list can scroll straight there; otherwise only a screenful of
+  // verses is mounted up front.
+  const targetIndex = useMemo(
+    () => (resolvedTarget && chapterData ? chapterData.slots.findIndex((slot) => slot.verse >= resolvedTarget.verse) : -1),
+    [resolvedTarget, chapterData],
+  );
+  const scrollRetries = useRef(0);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+  }, []);
+
+  const scrollToVerse = useCallback(
+    (verse: number) => {
+      const slots = chapterData?.slots ?? [];
+      const index = slots.findIndex((slot) => slot.verse >= verse);
+      scrollRetries.current = 0;
+      if (index <= 0) {
+        listRef.current?.scrollToOffset({ offset: 0, animated: false });
+        return;
+      }
+      listRef.current?.scrollToIndex({ index, animated: false, viewOffset: 12 });
+      // Rows above the verse can still be finishing layout on the first
+      // pass; scrolling again a moment later lands exactly on it.
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(
+        () => listRef.current?.scrollToIndex({ index, animated: false, viewOffset: 12 }),
+        250,
+      );
+    },
+    [chapterData],
+  );
+
+  // The verse isn't measured yet (its row hasn't been laid out): move
+  // towards its estimated position and try again once rows have rendered.
+  const handleScrollToIndexFailed = useCallback(
+    (info: { index: number; averageItemLength: number }) => {
+      if (scrollRetries.current++ >= 20) return;
+      listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+      setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: false, viewOffset: 12 }), 100);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!resolvedTarget || targetVerse == null || !book) return; // once per target
     setTargetVerse(null);
-    if (!resolved) return;
-    if (!resolved.exact) {
+    if (!resolvedTarget.exact) {
       toast.info(
         `${book.name} ${chapter}:${targetVerse} isn't in the ${versionInfo.abbreviation}`,
-        `Showing verse ${resolved.verse}, the nearest one.`,
+        `Showing verse ${resolvedTarget.verse}, the nearest one.`,
       );
     }
-    const ratio = estimateVerseOffsetRatio(chapterData.slots, resolved.verse);
-    if (ratio == null) return;
-    scrollRef.current?.scrollTo({ y: Math.max(0, height * ratio - 24), animated: false });
-  }
+    requestAnimationFrame(() => scrollToVerse(resolvedTarget.verse));
+  }, [resolvedTarget, targetVerse, book, chapter, toast, versionInfo.abbreviation, scrollToVerse]);
+
+  // After a translation change, return to the verse that was at the top.
+  useEffect(() => {
+    const verse = pendingTopVerse.current;
+    if (verse == null || !chapterData) return;
+    pendingTopVerse.current = null;
+    requestAnimationFrame(() => scrollToVerse(verse));
+  }, [chapterData, scrollToVerse]);
+
+  // Must keep the same identity for the life of the list.
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<BibleVerseSlot>[] }) => {
+      topVerse.current = viewableItems.length > 0 ? viewableItems[0].item.verse : null;
+    },
+    [],
+  );
+
+  const renderVerse = useCallback(
+    ({ item }: { item: BibleVerseSlot }) => (
+      <VerseBlock
+        slot={item}
+        isSelected={!!selection && item.verse >= selection.start && item.verse <= selection.end}
+        fontSize={fontSize}
+        onPress={handleVersePress}
+        onLongPress={handleVerseLongPress}
+      />
+    ),
+    [selection, fontSize, handleVersePress, handleVerseLongPress],
+  );
 
   if (!book) {
     return (
@@ -404,40 +464,27 @@ function BibleChapterReaderScreenContent() {
         </Text>
       </Stack>
 
-      <StyledScrollView
-        ref={scrollRef}
-        scrollEventThrottle={64}
-        onScrollBeginDrag={() => {
-          pendingScrollRatio.current = null;
-        }}
-        onScroll={(e: { nativeEvent: { contentOffset: { y: number } } }) => {
-          scrollY.current = e.nativeEvent.contentOffset.y;
-        }}
-        contentContainerStyle={{ paddingHorizontal: H_PAD, paddingBottom: 24 }}
-      >
-        {/* Flowing paragraph, not one row per verse - reads like scripture, not a list. */}
-        {chapterData ? (
-          <RNText
-            style={{ lineHeight: fontSize * 1.7 }}
-            onLayout={(e) => handleTextLayout(e.nativeEvent.layout.height)}
-          >
-            {chapterData.slots.map((slot) => (
-              <VerseSpan
-                key={slot.verse}
-                slot={slot}
-                isSelected={
-                  !!selection &&
-                  slot.verse >= selection.start &&
-                  slot.verse <= selection.end
-                }
-                fontSize={fontSize}
-                onPress={handleVersePress}
-                onLongPress={handleVerseLongPress}
-              />
-            ))}
-          </RNText>
-        ) : null}
-      </StyledScrollView>
+      {/* Virtualised: only the verses on and near the screen are mounted,
+          so a long chapter (Psalm 119: 176 verses) opens as fast as a short one. */}
+      {chapterData ? (
+        <FlatList
+          ref={listRef}
+          data={chapterData.slots}
+          keyExtractor={verseKey}
+          renderItem={renderVerse}
+          extraData={renderVerse}
+          initialNumToRender={Math.max(12, targetIndex + 8)}
+          maxToRenderPerBatch={12}
+          windowSize={11}
+          onScrollToIndexFailed={handleScrollToIndexFailed}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={VIEWABILITY}
+          contentContainerStyle={{ paddingHorizontal: H_PAD, paddingBottom: 24 }}
+          style={{ flex: 1 }}
+        />
+      ) : (
+        <Stack flex={1} />
+      )}
 
       <Stack paddingHorizontal={16} paddingBottom={16} paddingTop={8}>
         {selection && selectedVerses.length > 0 ? (
@@ -492,12 +539,9 @@ function BibleChapterReaderScreenContent() {
           <BibleChapterGrid
             chapterCount={book.chapterCount}
             activeChapter={chapter}
-            tone={{ bg: COLORS.goldPale, fg: COLORS.goldDeep }}
+            tone={chapterGridTone}
             containerWidth={gridWidth - 16}
-            onSelect={(newChapter) => {
-              setChapterPopupVisible(false);
-              router.replace(`/bible/${bookNumber}/${newChapter}` as any);
-            }}
+            onSelect={jumpToChapter}
           />
         </Stack>
       </Popup>

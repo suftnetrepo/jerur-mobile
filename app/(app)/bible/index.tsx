@@ -1,6 +1,6 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { InteractionManager, Platform } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, Platform } from "react-native";
 import { router } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
@@ -39,19 +39,15 @@ function BibleScreenContent() {
     "ALL",
   );
 
-  const [books, setBooks] = useState<BibleBook[]>([]);
+  // The catalogue is light metadata (names and chapter counts, no Scripture
+  // text), so it renders straight away: the list below is virtualised and
+  // only mounts the rows on screen, like the Hymns list.
+  const books = getBooks();
 
-  // Let the navigation transition and page chrome paint first. The book
-  // catalogue is local and lightweight, but rendering all rows during the
-  // tab transition makes the interaction feel slower on modest devices.
   useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => {
-      setBooks(getBooks());
-      // Read the saved translation now (AsyncStorage only, no Bible text) so
-      // the reader opens straight into it.
-      ensureBibleVersionLoaded();
-    });
-    return () => task.cancel();
+    // Read the saved translation now (AsyncStorage only, no Bible text) so
+    // the reader opens straight into it.
+    ensureBibleVersionLoaded();
   }, []);
 
   const filtered = useMemo(() => {
@@ -60,28 +56,58 @@ function BibleScreenContent() {
     return books.filter((book) => book.name.toLowerCase().includes(q));
   }, [books, query]);
 
-  const oldTestament = useMemo(
-    () => filtered.filter((book) => book.testament === "OT"),
-    [filtered],
-  );
-  const newTestament = useMemo(
-    () => filtered.filter((book) => book.testament === "NT"),
-    [filtered],
-  );
+  // One flat list: a heading row per testament followed by its books.
+  const rows = useMemo(() => {
+    const out: BookListRow[] = [];
+    const add = (testament: "OT" | "NT", title: string) => {
+      const inSection = filtered.filter((book) => book.testament === testament);
+      if (inSection.length === 0) return;
+      out.push({ type: "heading", key: testament, title, first: out.length === 0 });
+      for (const book of inSection) out.push({ type: "book", key: String(book.number), book });
+    };
+    if (activeTestament !== "NT") add("OT", "Old Testament");
+    if (activeTestament !== "OT") add("NT", "New Testament");
+    return out;
+  }, [filtered, activeTestament]);
   const oldTestamentCount = useMemo(
     () => books.filter((book) => book.testament === "OT").length,
     [books],
   );
   const newTestamentCount = books.length - oldTestamentCount;
 
-  const scrollRef = useRef<{
-    scrollTo: (opts: { y: number; animated: boolean }) => void;
-  } | null>(null);
+  const listRef = useRef<FlatList<BookListRow>>(null);
 
   function selectTestament(testament: "ALL" | "OT" | "NT") {
     setActiveTestament(testament);
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
   }
+
+  const renderRow = useCallback(
+    ({ item }: { item: BookListRow }) =>
+      item.type === "heading" ? (
+        <Text
+          variant="overline"
+          fontSize={11}
+          letterSpacing={1}
+          color={COLORS.inkSoft}
+          marginTop={item.first ? 0 : 13}
+          marginBottom={10}
+          paddingHorizontal={8}
+        >
+          {item.title}
+        </Text>
+      ) : (
+        <Stack marginBottom={9}>
+          <BibleBookRow
+            book={item.book}
+            tone={ICON_TONES[(item.book.number - 1) % ICON_TONES.length]}
+            titleFontSize={fontSize}
+            onPress={openBook}
+          />
+        </Stack>
+      ),
+    [fontSize],
+  );
 
   return (
     <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
@@ -139,7 +165,6 @@ function BibleScreenContent() {
             style={{ flex: 0, width: 88, height: 46 }}
             count={books.length}
             active={activeTestament === "ALL"}
-            disabled={books.length === 0}
             onPress={() => selectTestament("ALL")}
           />
           <SpringChip
@@ -161,13 +186,18 @@ function BibleScreenContent() {
         </StyledScrollView>
       </Stack>
 
-      <StyledScrollView
-        ref={scrollRef}
+      <FlatList
+        ref={listRef}
+        data={rows}
+        keyExtractor={(row) => row.key}
+        renderItem={renderRow}
+        initialNumToRender={10}
+        maxToRenderPerBatch={12}
+        windowSize={9}
+        removeClippedSubviews={Platform.OS === "android"}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
-      >
-        {books.length === 0 ? (
-          <BibleBooksLoading />
-        ) : filtered.length === 0 ? (
+        ListEmptyComponent={
           <Text
             fontSize={14}
             color={COLORS.inkSoft}
@@ -175,25 +205,8 @@ function BibleScreenContent() {
           >
             No books match "{query}".
           </Text>
-        ) : (
-          <>
-            {activeTestament !== "NT" ? (
-              <BookSection
-                title="Old Testament"
-                books={oldTestament}
-                fontSize={fontSize}
-              />
-            ) : null}
-            {activeTestament !== "OT" ? (
-              <BookSection
-                title="New Testament"
-                books={newTestament}
-                fontSize={fontSize}
-              />
-            ) : null}
-          </>
-        )}
-      </StyledScrollView>
+        }
+      />
 
       <ReaderFontSizePopup
         visible={fontSizePopupVisible}
@@ -210,82 +223,10 @@ function BibleScreenContent() {
   );
 }
 
-function BookSection({
-  title,
-  books,
-  fontSize,
-  onLayout,
-}: {
-  title: string;
-  books: BibleBook[];
-  fontSize: number;
-  onLayout?: (e: any) => void;
-}) {
-  if (books.length === 0) return null;
-  return (
-    <Stack marginBottom={22} onLayout={onLayout}>
-      <Text
-        variant="overline"
-        fontSize={11}
-        letterSpacing={1}
-        color={COLORS.inkSoft}
-        marginBottom={10}
-        paddingHorizontal={8}
-      >
-        {title}
-      </Text>
-      <Stack gap={9}>
-        {books.map((book) => (
-          <BibleBookRow
-            key={book.number}
-            book={book}
-            tone={ICON_TONES[(book.number - 1) % ICON_TONES.length]}
-            titleFontSize={fontSize}
-            onPress={() => router.push(`/bible/${book.number}` as any)}
-          />
-        ))}
-      </Stack>
-    </Stack>
-  );
-}
+type BookListRow =
+  | { type: "heading"; key: string; title: string; first: boolean }
+  | { type: "book"; key: string; book: BibleBook };
 
-function BibleBooksLoading() {
-  return (
-    <Stack gap={9} paddingTop={4} accessibilityLabel="Loading Bible books">
-      {Array.from({ length: 6 }).map((_, index) => (
-        <Stack
-          key={index}
-          horizontal
-          alignItems="center"
-          height={76}
-          paddingHorizontal={14}
-          borderRadius={18}
-          backgroundColor={COLORS.white}
-          style={{ borderWidth: 1, borderColor: COLORS.paperAlt }}
-        >
-          <Stack
-            width={46}
-            height={46}
-            borderRadius={14}
-            backgroundColor={COLORS.chrome}
-            marginRight={13}
-          />
-          <Stack flex={1} gap={8}>
-            <Stack
-              width="46%"
-              height={12}
-              borderRadius={6}
-              backgroundColor={COLORS.chromeBorder}
-            />
-            <Stack
-              width="30%"
-              height={9}
-              borderRadius={5}
-              backgroundColor={COLORS.chrome}
-            />
-          </Stack>
-        </Stack>
-      ))}
-    </Stack>
-  );
+function openBook(bookNumber: number) {
+  router.push(`/bible/${bookNumber}` as any);
 }

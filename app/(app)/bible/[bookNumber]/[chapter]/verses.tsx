@@ -1,11 +1,11 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
-import { StyledPage, StyledScrollView, StyledPressable, Stack } from "fluent-styles";
+import { StyledPage, StyledPressable, Stack } from "fluent-styles";
 import { Text } from "../../../../../src/components/text";
 import { FeatureGate } from "../../../../../src/components/FeatureGate";
-import { BibleChapterGrid, useBibleGridWidth } from "../../../../../src/components/BibleChapterGrid";
+import { BibleNumberGridList, useBibleGridWidth } from "../../../../../src/components/BibleChapterGrid";
 import { getBook, getVerseCount } from "../../../../../src/bible/bible-lookup";
 import { DEFAULT_BIBLE_VERSION } from "../../../../../src/bible/bible-books";
 import { useBibleVersion } from "../../../../../src/bible/use-bible-version";
@@ -43,6 +43,10 @@ function BibleVerseSelectionScreenContent() {
     [version, bookNumber, chapter],
   );
   const gridWidth = useBibleGridWidth(H_PAD);
+  const openVerse = useCallback(
+    (verse: number) => router.push(`/bible/${bookNumber}/${chapter}?verse=${verse}` as any),
+    [bookNumber, chapter],
+  );
 
   if (!book) {
     return (
@@ -72,14 +76,14 @@ function BibleVerseSelectionScreenContent() {
         backgroundColor={COLORS.paper}
       />
 
-      <StyledScrollView contentContainerStyle={{ paddingHorizontal: H_PAD, paddingTop: 12, paddingBottom: 100 }}>
-        <BibleChapterGrid
-          chapterCount={verseCount}
-          tone={tone}
-          containerWidth={gridWidth}
-          onSelect={(verse) => router.push(`/bible/${bookNumber}/${chapter}?verse=${verse}` as any)}
-        />
-      </StyledScrollView>
+      <BibleNumberGridList
+        count={verseCount}
+        tone={tone}
+        containerWidth={gridWidth}
+        itemLabel="Verse"
+        onSelect={openVerse}
+        contentContainerStyle={{ paddingHorizontal: H_PAD, paddingTop: 12, paddingBottom: 100 }}
+      />
 
       <StyledPressable
         onPress={() => router.push(`/bible/${bookNumber}/${chapter}` as any)}
