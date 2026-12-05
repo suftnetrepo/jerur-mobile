@@ -28,3 +28,13 @@ web-build
 /src/hymns/data/index.json
 /src/hymns/data/loaders.ts
 /src/hymns/data/songs/
+
+# Bible library — generated from the committed, hash-pinned sources in
+# assets/bible-sources by `npm run bible:generate` (also run on postinstall).
+/src/bible/data/metadata.json
+/src/bible/data/verse-counts.json
+/src/bible/data/loaders.ts
+/src/bible/data/kjv/
+/src/bible/data/asv/
+/src/bible/data/web/
+/src/bible/data/ylt/
