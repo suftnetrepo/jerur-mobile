@@ -196,9 +196,9 @@ function HymnsScreenContent() {
                 borderRadius={9.5}
                 alignItems="center"
                 justifyContent="center"
-                backgroundColor="#f4f4f5"
+                backgroundColor={COLORS.chrome}
               >
-                <Text fontSize={9.75} fontWeight="700" color="#a1a1aa">
+                <Text fontSize={9.75} fontWeight="700" color={COLORS.inkSoft}>
                   ✕
                 </Text>
               </Stack>

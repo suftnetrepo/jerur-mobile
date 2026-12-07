@@ -178,7 +178,7 @@ function TestimoniesScreenContent() {
             justifyContent="center"
             backgroundColor={COLORS.gold}
           >
-            <Icon name="heart" size={19} color="#FFFFFF" />
+            <Icon name="heart" size={19} color={COLORS.onAccent} />
           </Stack>
           <Stack flex={1}>
             <Text

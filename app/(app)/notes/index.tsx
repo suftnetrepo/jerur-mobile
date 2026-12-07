@@ -261,12 +261,12 @@ function NotesScreenContent() {
                       onPress={() => router.push("/notes/new" as any)}
                     >
                       <Stack horizontal alignItems="center" gap={7}>
-                        <Icon name="plus" size={14} color={COLORS.onPrimary} />
+                        <Icon name="plus" size={14} color={COLORS.onAccent} />
                         <Text
                           variant="button"
                           fontSize={13}
                           fontWeight="800"
-                          color={COLORS.ink}
+                          color={COLORS.onAccent}
                         >
                           Create your first note
                         </Text>

@@ -20,9 +20,9 @@ import {
   NotificationCard,
   isNotificationActive,
 } from "../../src/components/NotificationCard";
+import { hasCheckInCard, homeHero } from "../../src/home/hero";
 import { CurrentChurchHeader } from "../../src/components/CurrentChurchHeader";
 import { ChurchBanner } from "../../src/components/ChurchBanner";
-import { LiveSessionCard } from "../../src/components/LiveSessionCard";
 import { LatestMessages } from "../../src/components/LatestMessages";
 import { PropheticThemeCard } from "../../src/components/PropheticThemeCard";
 import { ArticlesSection } from "../../src/components/ArticlesSection";
@@ -39,7 +39,6 @@ import {
 } from "../../src/hooks/useChurchData";
 import { useFeatureFlags } from "../../src/hooks/useFeatureFlags";
 import { COLORS , isDarkTheme } from "../../src/theme/colors";
-import { getNotificationPriority } from "../../src/config/notificationTypes";
 import { findLiveSessions } from "../../src/utils/liveSessions";
 import { AttendanceCheckInCard } from "../../src/components/AttendanceCheckInCard";
 import { useAttendanceReminder } from "../../src/hooks/useAttendanceReminder";
@@ -49,15 +48,23 @@ const H_PAD = 20;
 
 export default function HomeScreen() {
   const { church, changeChurch } = useSelectedChurch();
-  const { member } = useMemberSession();
+  const { member, isLoading: sessionLoading } = useMemberSession();
   const { data: settings, isLoading: settingsLoading } = useSettings();
-  const { data: services } = useRegularServices();
+  const {
+    data: services,
+    isLoading: servicesLoading,
+    isFetched: servicesFetched,
+  } = useRegularServices();
   const { data: prayerTimes } = usePrayerTimes();
   const { data: latestSermons, isLoading: sermonsLoading } = useLatestSermons();
   const { data: latestArticles, isLoading: articlesLoading } =
     useLatestArticles();
   const { features, hasFeature } = useFeatureFlags();
-  const { data: attendanceReminder } = useAttendanceReminder(
+  const {
+    data: attendanceReminder,
+    isLoading: reminderLoading,
+    isFetched: reminderFetched,
+  } = useAttendanceReminder(
     hasFeature("attendance"),
     member?._id,
   );
@@ -85,18 +92,6 @@ export default function HomeScreen() {
     }, [queryClient]),
   );
 
-  // Single hero slot: an active notification always wins over the church
-  // banner — see isNotificationActive() in NotificationCard.tsx for the
-  // status/title/date-window check this reuses (not duplicated here).
-  const hasActiveNotification =
-    hasFeature("notifications") && isNotificationActive(settings?.notification);
-  const activeNotificationPriority = getNotificationPriority(
-    settings?.notification?.priority,
-  );
-  const hasPriorityNotification =
-    hasActiveNotification &&
-    (activeNotificationPriority.id === "high" ||
-      activeNotificationPriority.id === "urgent");
   const liveSessions = useMemo(
     () => findLiveSessions(services, prayerTimes, scheduleNow),
     [services, prayerTimes, scheduleNow],
@@ -126,6 +121,20 @@ export default function HomeScreen() {
     : attendanceReminder?.showReminder
       ? attendanceReminder
       : localAttendanceReminder;
+
+  // Notifications and announcements are the same record (Church.notification).
+  // "First load" only: a later refetch keeps what is on screen until the new
+  // answer arrives.
+  const hero = homeHero({
+    isLoading:
+      sessionLoading ||
+      settingsLoading ||
+      (servicesLoading && !servicesFetched) ||
+      (reminderLoading && !reminderFetched),
+    hasNotification:
+      hasFeature("notifications") && isNotificationActive(settings?.notification),
+    hasServiceCard: hasCheckInCard(visibleAttendanceReminder),
+  });
 
   // The "More Article" header row is just a label above its section —
   // nothing to separate while that section itself has nothing to show.
@@ -235,25 +244,19 @@ export default function HomeScreen() {
             <HomeSkeletonPills />
           ) : null}
 
-          <AttendanceCheckInCard
-            reminder={visibleAttendanceReminder}
-            isMemberSignedIn={Boolean(member)}
-          />
-
-          {/* Important administrator notices win. Otherwise a service or
-              prayer in its configured lead-time window takes this slot,
-              followed by a normal administrator notice and the banner. */}
-          {settingsLoading ? (
-            <HomeSkeletonHero />
-          ) : hasPriorityNotification ? (
-            <NotificationCard notification={settings?.notification} />
-          ) : hasActiveNotification ? (
-            <NotificationCard notification={settings?.notification} />
-          ) : (
-            <ChurchBanner settings={settings} />
+          {hero.skeleton && <HomeSkeletonHero />}
+          {hero.serviceCard && (
+            <AttendanceCheckInCard
+              reminder={visibleAttendanceReminder}
+              isMemberSignedIn={Boolean(member)}
+            />
           )}
+          {hero.notification && (
+            <NotificationCard notification={settings?.notification} />
+          )}
+          {hero.banner && <ChurchBanner settings={settings} />}
 
-          {/* Just below the hero slot above (whichever of the four it
+          {/* Just below the hero slot above (whatever it
               rendered) — fully self-contained, see PropheticThemeCard.tsx
               for its own hasFeature/content visibility checks. */}
           {!settingsLoading && <PropheticThemeCard settings={settings} />}

@@ -15,7 +15,7 @@ test("exactly light and dark, light by default, with sun and moon", () => {
 
 test("the approved palettes are unchanged", () => {
   assert.deepEqual([THEMES.light.paper, THEMES.light.indigo, THEMES.light.gold], ["#FCFBF7", "#1B2340", "#D9A441"]);
-  assert.deepEqual([THEMES.dark.paper, THEMES.dark.indigo, THEMES.dark.gold], ["#0D1B21", "#18B7B2", "#52D7D2"]);
+  assert.deepEqual([THEMES.dark.paper, THEMES.dark.indigo, THEMES.dark.gold], ["#12172A", "#A87F30", "#D9A441"]);
 });
 
 test("saved choices from earlier versions: dark is kept, everything else becomes light", () => {
@@ -73,4 +73,37 @@ test("only the theme module decides the appearance", () => {
     /\buseColorScheme\b|Appearance\.(getColorScheme|addChangeListener)/.test(readFileSync(file, "utf8")),
   );
   assert.deepEqual(offenders, []);
+});
+
+// WCAG contrast of the pairs the screens actually draw.
+const luminance = (hex) =>
+  [0, 2, 4]
+    .map((i) => parseInt(hex.slice(1 + i, 3 + i), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test("accent and button text stay readable in both themes", () => {
+  for (const [name, c] of Object.entries(THEMES)) {
+    assert.ok(contrast(c.goldDeep, c.white) >= 4.5, `${name}: accent text on a card`);
+    assert.ok(contrast(c.onAccent, c.gold) >= 4.5, `${name}: text on a gold button`);
+    assert.ok(contrast(c.ink, c.white) >= 7, `${name}: body text on a card`);
+    assert.ok(contrast(c.onPrimary, c.indigo) >= 3, `${name}: bold label on a primary button`);
+  }
+});
+
+test("no turquoise, cyan or light blue in either theme", () => {
+  for (const [name, colors] of Object.entries(THEMES)) {
+    for (const [token, value] of Object.entries(colors)) {
+      if (!value.startsWith("#")) continue;
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+      const max = Math.max(r, g, b), spread = max - Math.min(r, g, b);
+      if (spread < 60) continue; // neutrals and deep navy
+      const hue = (60 * (max === r ? (g - b) / spread : max === g ? (b - r) / spread + 2 : (r - g) / spread + 4) + 360) % 360;
+      assert.ok(hue < 160 || hue > 220, `${name}.${token} ${value}`);
+    }
+  }
 });

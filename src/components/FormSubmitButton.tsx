@@ -1,5 +1,5 @@
 import { StyledButton } from "fluent-styles";
-import { COLORS, isDarkTheme } from "../theme/colors";
+import { COLORS } from "../theme/colors";
 
 export function FormSubmitButton({
   label,
@@ -21,8 +21,7 @@ export function FormSubmitButton({
       borderColor={COLORS.gold}
       onPress={onPress}
     >
-      {/* Dark theme's gold and indigo are both teal: use the dark surface. */}
-      <StyledButton.Text color={isDarkTheme ? COLORS.paper : COLORS.indigo} fontWeight="700">
+      <StyledButton.Text color={COLORS.onAccent} fontWeight="700">
         {loading ? loadingLabel : label}
       </StyledButton.Text>
     </StyledButton>

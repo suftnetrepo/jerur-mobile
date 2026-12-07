@@ -3,21 +3,12 @@ import { Alert, ScrollView, Share, TextInput } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { Stack, StyledPressable } from "fluent-styles";
 import { Text } from "./text";
-import { COLORS } from "../theme/colors";
+import { COLORS, ICON_TONES } from "../theme/colors";
 import { SHADOW_SOFT } from "../theme/shadows";
 import { INSPIRATION_FILTERS } from "../inspiration/groups";
 import type { InspirationCategory, InspirationFilter, InspirationVerse } from "../inspiration/types";
 
 type IoniconName = ComponentProps<typeof Ionicons>["name"];
-
-const ICON_TONES = [
-  { background: "#DFF4EF", foreground: "#0B7C78" },
-  { background: "#E2F1FF", foreground: "#245A91" },
-  { background: "#FDE8EB", foreground: "#A72B45" },
-  { background: "#FFF1CF", foreground: "#8B6511" },
-  { background: "#EAE7FF", foreground: "#4338A8" },
-  { background: "#DCF5F7", foreground: "#0E7490" },
-];
 
 export function categoryTone(categoryId: string) {
   let hash = 0;
@@ -28,8 +19,8 @@ export function categoryTone(categoryId: string) {
 export function CategoryIcon({ category, size = 54 }: { category: InspirationCategory; size?: number }) {
   const tone = categoryTone(category.id);
   return (
-    <Stack width={size} height={size} borderRadius={size / 2} alignItems="center" justifyContent="center" backgroundColor={tone.background}>
-      <Ionicons name={category.icon as IoniconName} size={size * 0.44} color={tone.foreground} />
+    <Stack width={size} height={size} borderRadius={size / 2} alignItems="center" justifyContent="center" backgroundColor={tone.bg}>
+      <Ionicons name={category.icon as IoniconName} size={size * 0.44} color={tone.fg} />
     </Stack>
   );
 }

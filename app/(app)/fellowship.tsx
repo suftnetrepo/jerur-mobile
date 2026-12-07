@@ -16,22 +16,10 @@ import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { useFellowship } from "../../src/hooks/useChurchData";
 import { FellowshipSkeleton } from "../../src/components/skeleton";
-import { COLORS, isDarkTheme } from "../../src/theme/colors";
+import { COLORS, isDarkTheme, ICON_TONES } from "../../src/theme/colors";
 import { SHADOW_CARD, SHADOW_CHIP } from "../../src/theme/shadows";
 import { ScalePressable } from "../../src/components/ScalePressable";
 import { FormInput, KeyboardAwareView } from "../../src/components/forms";
-
-// ── Per-card accent palette — cycles by index ────────────────────────────────
-const CARD_ACCENTS = [
-  { pale: "#FFF3E0", accent: "#F97316" },
-  { pale: "#EEF2FF", accent: "#4F6BF6" },
-  { pale: "#ECFDF5", accent: "#10B981" },
-  { pale: "#F5F3FF", accent: "#8B5CF6" },
-  { pale: "#FEF2F2", accent: "#EF4444" },
-  { pale: "#F0FDF4", accent: "#16A34A" },
-  { pale: "#FFF1F2", accent: "#F43F5E" },
-  { pale: "#FFFBEB", accent: "#D97706" },
-] as const;
 
 export default function FellowshipScreen() {
   return (
@@ -126,7 +114,7 @@ function FellowshipScreenContent() {
           <Stack flex={1}>
             <FormInput
               variant="outline"
-              placeholder="Search fellowships (e.g. Manchester)"
+              placeholder="Search fellowships"
               leftIcon={<Icon name="search" size={15} color={COLORS.inkSoft} />}
               value={query}
               onChangeText={setQuery}
@@ -204,7 +192,7 @@ function FellowshipScreenContent() {
                 </Text>
               )}
               {filtered.map((group, i) => {
-                const tone = CARD_ACCENTS[i % CARD_ACCENTS.length];
+                const tone = ICON_TONES[i % ICON_TONES.length];
                 const address = [group.addressLine1, group.postcode]
                   .filter(Boolean)
                   .join(", ");
@@ -230,12 +218,12 @@ function FellowshipScreenContent() {
                           <StyledShape
                             size={32}
                             cycle
-                            backgroundColor={tone.pale}
+                            backgroundColor={tone.bg}
                             alignItems="center"
                             justifyContent="center"
                             flexShrink={0}
                           >
-                            <Icon name="home" size={16} color={tone.accent} />
+                            <Icon name="home" size={16} color={tone.fg} />
                           </StyledShape>
                           <Text
                             variant="subtitle"

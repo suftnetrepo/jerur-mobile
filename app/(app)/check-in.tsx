@@ -29,63 +29,51 @@ import { AppBackHeader } from "@/src/components/AppBackHeader";
 import type { HouseholdAttendance } from "../../src/api/attendance";
 import { FormInput, FormScrollView } from "../../src/components/forms";
 
-// Primary selection accent — matches the mock's bright indigo/violet.
-const ACCENT = "#5B6CF9";
-
 const STATUS_OPTIONS: {
   value: AttendanceStatus;
   label: string;
   icon: string;
-  iconColor: string;
 }[] = [
   {
     value: "PRESENT_IN_CHURCH",
     label: "I'm in church",
     icon: "home",
-    iconColor: ACCENT,
   },
   {
     value: "JOINED_ONLINE",
     label: "Joining online",
     icon: "wifi",
-    iconColor: ACCENT,
   },
   {
     value: "TRAVELLING",
     label: "Travelling",
     icon: "map",
-    iconColor: "#22A06B",
   },
   {
     value: "WORKING",
     label: "Working",
     icon: "briefcase",
-    iconColor: "#F59E0B",
   },
-  { value: "SICK", label: "Sick", icon: "thermometer", iconColor: "#EF4444" },
+  { value: "SICK", label: "Sick", icon: "thermometer" },
   {
     value: "FAMILY_COMMITMENT",
     label: "Family commitment",
     icon: "users",
-    iconColor: "#0EA5E9",
   },
   {
     value: "NEEDS_PRAYER",
     label: "I need prayer",
     icon: "heart",
-    iconColor: "#EC4899",
   },
   {
     value: "ABSENT",
     label: "Won't make it",
     icon: "x-circle",
-    iconColor: "#9CA3AF",
   },
   {
     value: "OTHER",
     label: "Other",
     icon: "more-horizontal",
-    iconColor: "#9CA3AF",
   },
 ];
 
@@ -190,7 +178,7 @@ function CheckInScreenContent() {
             backgroundColor={COLORS.gold}
             onPress={() => router.push("/account")}
           >
-            <StyledButton.Text color={COLORS.indigoDeep} fontWeight="700">
+            <StyledButton.Text color={COLORS.onAccent} fontWeight="700">
               Go to account
             </StyledButton.Text>
           </StyledButton>
@@ -231,7 +219,7 @@ function CheckInScreenContent() {
             primary
             onPress={() => router.replace("/service-times")}
           >
-            <StyledButton.Text color={COLORS.indigoDeep} fontWeight="700">
+            <StyledButton.Text color={COLORS.onAccent} fontWeight="700">
               Go to Service times
             </StyledButton.Text>
           </StyledButton>
@@ -303,7 +291,7 @@ function CheckInScreenContent() {
             backgroundColor={COLORS.gold}
             onPress={() => router.replace("/service-times")}
           >
-            <StyledButton.Text color={COLORS.indigoDeep} fontWeight="700">
+            <StyledButton.Text color={COLORS.onAccent} fontWeight="700">
               Go to Service times
             </StyledButton.Text>
           </StyledButton>
@@ -378,7 +366,7 @@ function CheckInScreenContent() {
           backgroundColor={COLORS.white}
           borderRadius={14}
           borderLeftWidth={4}
-          borderLeftColor={ACCENT}
+          borderLeftColor={COLORS.gold}
           padding={16}
           marginBottom={28}
           style={SHADOW_SOFT}
@@ -387,11 +375,11 @@ function CheckInScreenContent() {
             width={44}
             height={44}
             borderRadius={22}
-            backgroundColor="#EEEFFE"
+            backgroundColor={COLORS.goldPale}
             alignItems="center"
             justifyContent="center"
           >
-            <Icon name="calendar" size={20} color={ACCENT} />
+            <Icon name="calendar" size={20} color={COLORS.goldDeep} />
           </Stack>
           <Stack style={{ flex: 1 }}>
             <Text variant="subtitle" fontSize={15} fontWeight="800" color={COLORS.ink}>
@@ -470,24 +458,24 @@ function CheckInScreenContent() {
                   paddingHorizontal: 14,
                   borderRadius: 14,
                   backgroundColor: selected
-                    ? "rgba(91,108,249,0.07)"
+                    ? COLORS.goldSoft
                     : COLORS.white,
                   borderWidth: selected ? 2 : 1,
-                  borderColor: selected ? ACCENT : COLORS.chromeBorder,
+                  borderColor: selected ? COLORS.goldDeep : COLORS.chromeBorder,
                 }}
               >
                 {/* Bare coloured icon — no circle badge */}
                 <Icon
                   name={option.icon as any}
                   size={20}
-                  color={selected ? ACCENT : option.iconColor}
+                  color={COLORS.goldDeep}
                 />
                 {/* Label */}
                 <Text
                   variant="label"
                   fontSize={13}
                   fontWeight={selected ? "700" : "500"}
-                  color={selected ? ACCENT : COLORS.ink}
+                  color={selected ? COLORS.goldDeep : COLORS.ink}
                   numberOfLines={2}
                   style={{ flex: 1, lineHeight: 17 }}
                 >
@@ -501,9 +489,9 @@ function CheckInScreenContent() {
                     borderRadius={11}
                     alignItems="center"
                     justifyContent="center"
-                    backgroundColor={ACCENT}
+                    backgroundColor={COLORS.gold}
                   >
-                    <Icon name="check" size={12} color={COLORS.onPrimary} />
+                    <Icon name="check" size={12} color={COLORS.onAccent} />
                   </Stack>
                 )}
               </StyledPressable>
@@ -527,11 +515,11 @@ function CheckInScreenContent() {
                 paddingHorizontal={12}
                 paddingVertical={8}
                 borderRadius={999}
-                backgroundColor="rgba(13, 148, 136, 0.10)"
+                backgroundColor={COLORS.goldPale}
                 alignItems="center"
               >
-                <Text fontSize={16} fontWeight="800" color="#0d9488">{householdTotal}</Text>
-                <Text fontSize={10.5} fontWeight="700" color="#0d9488">TOTAL</Text>
+                <Text fontSize={16} fontWeight="800" color={COLORS.goldDeep}>{householdTotal}</Text>
+                <Text fontSize={10.5} fontWeight="700" color={COLORS.goldDeep}>TOTAL</Text>
               </Stack>
             </Stack>
 
@@ -676,14 +664,14 @@ function AttendanceCounter({
           width={34}
           height={34}
           borderRadius={17}
-          backgroundColor={ACCENT}
+          backgroundColor={COLORS.gold}
           alignItems="center"
           justifyContent="center"
           onPress={onIncrease}
           accessibilityRole="button"
           accessibilityLabel={`Add one ${label.toLowerCase()}`}
         >
-          <Icon name="plus" size={16} color={COLORS.onPrimary} />
+          <Icon name="plus" size={16} color={COLORS.onAccent} />
         </StyledPressable>
       </Stack>
     </Stack>

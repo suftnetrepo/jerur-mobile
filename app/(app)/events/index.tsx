@@ -229,14 +229,14 @@ function EventsScreenContent() {
                         <Text
                           variant="button"
                           fontSize={15}
-                          color={COLORS.ink}
+                          color={COLORS.onAccent}
                         >
                           Register
                         </Text>
                         <Icon
                           name="arrow-right"
                           size={15}
-                          color={COLORS.inkSoft}
+                          color={COLORS.onAccent}
                         />
                       </Stack>
                     </StyledButton>

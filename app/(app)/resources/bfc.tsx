@@ -242,12 +242,12 @@ function BfcScreenContent() {
                     <Icon
                       name="video"
                       size={16}
-                      color={COLORS.indigoDeep}
+                      color={COLORS.onAccent}
                     />
                     <Text
                       variant="button"
                       fontSize={13.5}
-                      color={COLORS.indigoDeep}
+                      color={COLORS.onAccent}
                     >
                       Join online
                     </Text>

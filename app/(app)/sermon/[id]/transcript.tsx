@@ -18,12 +18,9 @@ import {
   type Transcript,
 } from "../../../../src/sermons/sermons";
 import { useTranscriptFontSize } from "../../../../src/sermons/use-transcript-font-size";
-import { getNotificationType } from "../../../../src/config/notificationTypes";
 import { COLORS, isDarkTheme } from "../../../../src/theme/colors";
 
 const H_PAD = 24;
-const ACCENT_COLOR = getNotificationType("sermon").color;
-
 export default function SermonTranscriptScreen() {
   return (
     <FeatureGate feature="sermons">
@@ -84,11 +81,11 @@ function SermonTranscriptContent() {
               <Stack horizontal alignItems="center" flexWrap="wrap" gap={10} marginBottom={12}>
                 <SizeButton label="A−" accessibilityLabel="Decrease text size" disabled={!font.canDecrease} onPress={() => font.step(-1)} />
                 <SizeButton label="A+" accessibilityLabel="Increase text size" disabled={!font.canIncrease} onPress={() => font.step(1)} />
-                {watch ? <PillButton compact accent={ACCENT_COLOR} icon="youtube" label="Watch on YouTube" onPress={watch} /> : null}
+                {watch ? <PillButton compact accent={COLORS.goldDeep} icon="youtube" label="Watch on YouTube" onPress={watch} /> : null}
                 {ready.shareAllowed && sermon ? (
                   <PillButton
                     compact
-                    accent={ACCENT_COLOR}
+                    accent={COLORS.goldDeep}
                     icon="share-2"
                     label="Share transcript"
                     onPress={() => Share.share({ message: formatTranscriptShareText(sermon, church?.name, ready.paragraphs) })}
@@ -120,9 +117,9 @@ function SermonTranscriptContent() {
               <Text fontSize={13} color={COLORS.inkSoft} style={{ textAlign: "center", marginBottom: 8 }}>
                 {notice.body}
               </Text>
-              {watch ? <PillButton accent={ACCENT_COLOR} icon="youtube" label="Watch on YouTube" onPress={watch} /> : null}
+              {watch ? <PillButton accent={COLORS.goldDeep} icon="youtube" label="Watch on YouTube" onPress={watch} /> : null}
               {notice.canRetry ? (
-                <PillButton accent={ACCENT_COLOR} icon="refresh-cw" label={isFetching ? "Trying…" : "Try again"} onPress={() => refetch()} />
+                <PillButton accent={COLORS.goldDeep} icon="refresh-cw" label={isFetching ? "Trying…" : "Try again"} onPress={() => refetch()} />
               ) : null}
             </Stack>
           ) : null}

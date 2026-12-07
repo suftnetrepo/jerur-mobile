@@ -272,12 +272,12 @@ function ServiceTimesScreenContent() {
                           <Icon
                             name="external-link"
                             size={14}
-                            color={COLORS.indigoDeep}
+                            color={COLORS.onAccent}
                           />
                           <Text
                             variant="button"
                             fontSize={12.5}
-                            color={COLORS.ink}
+                            color={COLORS.onAccent}
                           >
                             Join online
                           </Text>
@@ -304,11 +304,11 @@ function ServiceTimesScreenContent() {
                           justifyContent="center"
                           gap={6}
                         >
-                          <Icon name="check-circle" size={14} color={tone.fg} />
+                          <Icon name="check-circle" size={14} color={canCheckIn ? tone.fg : COLORS.onAccent} />
                           <Text
                             variant="button"
                             fontSize={12.5}
-                            color={tone.fg}
+                            color={canCheckIn ? tone.fg : COLORS.onAccent}
                           >
                             Check In
                           </Text>

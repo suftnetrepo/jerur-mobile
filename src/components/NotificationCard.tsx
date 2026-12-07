@@ -154,6 +154,11 @@ export function NotificationCard({
 
   const type = getNotificationType(notification!.type);
   const priority = getNotificationPriority(notification!.priority);
+  const isEmergency = type.id === "emergency";
+  const accent = isEmergency ? COLORS.error : COLORS.goldDeep;
+  const solid = isEmergency ? COLORS.error : COLORS.indigo;
+  const priorityColor =
+    priority.id === "urgent" ? COLORS.error : priority.id === "high" ? priority.color : accent;
 
   const dateRange = formatRange(
     formatDatePart(notification!.start_date),
@@ -192,13 +197,13 @@ export function NotificationCard({
         style={[
           {
             borderWidth: 1,
-            borderColor: `${type.color}18`,
+            borderColor: `${accent}18`,
           },
         ]}
       >
         <Stack
           height={5}
-          backgroundColor={type.color}
+          backgroundColor={accent}
           accessibilityElementsHidden
         />
 
@@ -216,10 +221,10 @@ export function NotificationCard({
               borderRadius={16}
               alignItems="center"
               justifyContent="center"
-              backgroundColor={`${type.color}12`}
+              backgroundColor={`${accent}12`}
               accessibilityLabel={`${type.label} notification`}
             >
-              <Icon name={type.icon as any} size={22} color={type.color} />
+              <Icon name={type.icon as any} size={22} color={accent} />
             </Stack>
 
             <Stack
@@ -229,19 +234,19 @@ export function NotificationCard({
               borderRadius={999}
               paddingHorizontal={13}
               paddingVertical={8}
-              backgroundColor={`${priority.color}10`}
+              backgroundColor={`${priorityColor}10`}
               style={{
                 borderWidth: 1,
-                borderColor: `${priority.color}1F`,
+                borderColor: `${priorityColor}1F`,
               }}
             >
-              <Icon name="bell" size={16} color={priority.color} />
+              <Icon name="bell" size={16} color={priorityColor} />
               <Text
                 variant="label"
                 fontSize={11}
                 fontWeight="800"
                 letterSpacing={0.7}
-                color={priority.color}
+                color={priorityColor}
               >
                 {priority.id === "urgent" ? "Urgent" : "Important"}
               </Text>
@@ -284,10 +289,10 @@ export function NotificationCard({
                 height={154}
                 borderRadius={20}
                 overflow="hidden"
-                backgroundColor={`${type.color}0D`}
+                backgroundColor={`${accent}0D`}
                 style={{
                   borderWidth: 1,
-                  borderColor: `${type.color}14`,
+                  borderColor: `${accent}14`,
                 }}
               >
                 <Image
@@ -308,10 +313,10 @@ export function NotificationCard({
                     right: 10,
                     bottom: 10,
                     borderWidth: 1,
-                    borderColor: `${type.color}1A`,
+                    borderColor: `${accent}1A`,
                   }}
                 >
-                  <Icon name="maximize-2" size={13} color={type.color} />
+                  <Icon name="maximize-2" size={13} color={accent} />
                 </Stack>
               </Stack>
             </StyledPressable>
@@ -322,10 +327,10 @@ export function NotificationCard({
             <Stack
               borderRadius={20}
               overflow="hidden"
-              backgroundColor={`${type.color}08`}
+              backgroundColor={`${accent}08`}
               style={{
                 borderWidth: 1,
-                borderColor: `${type.color}10`,
+                borderColor: `${accent}10`,
               }}
             >
               {dateRange && (
@@ -342,7 +347,7 @@ export function NotificationCard({
                     borderRadius={13}
                     alignItems="center"
                     justifyContent="center"
-                    backgroundColor={type.color}
+                    backgroundColor={solid}
                   >
                     <Icon name="calendar" size={18} color={COLORS.onPrimary} />
                   </Stack>
@@ -372,7 +377,7 @@ export function NotificationCard({
                 <Stack
                   height={1}
                   marginHorizontal={14}
-                  backgroundColor={`${type.color}14`}
+                  backgroundColor={`${accent}14`}
                 />
               )}
 
@@ -390,7 +395,7 @@ export function NotificationCard({
                     borderRadius={13}
                     alignItems="center"
                     justifyContent="center"
-                    backgroundColor={type.color}
+                    backgroundColor={solid}
                   >
                     <Icon name="clock" size={18} color={COLORS.onPrimary} />
                   </Stack>
@@ -438,7 +443,7 @@ export function NotificationCard({
                 minHeight={48}
                 borderRadius={16}
                 paddingHorizontal={16}
-                backgroundColor={type.color}
+                backgroundColor={solid}
                 style={SHADOW_CARD}
               >
                 <Icon name="video" size={16} color={COLORS.onPrimary} />
@@ -465,7 +470,7 @@ export function NotificationCard({
                 minHeight={48}
                 borderRadius={16}
                 paddingHorizontal={16}
-                backgroundColor={type.color}
+                backgroundColor={solid}
                 style={SHADOW_CARD}
               >
                 <Text variant="label" fontWeight="800" color={COLORS.onPrimary}>

@@ -191,14 +191,14 @@ function FreeTransportScreenContent() {
                   width={26}
                   height={26}
                   borderRadius={13}
-                  backgroundColor={COLORS.goldDeep}
+                  backgroundColor={COLORS.gold}
                   alignItems="center"
                   justifyContent="center"
                 >
                   <Text
                     fontSize={11}
                     fontWeight="800"
-                    color={COLORS.onPrimary}
+                    color={COLORS.onAccent}
                   >
                     1
                   </Text>
@@ -264,14 +264,14 @@ function FreeTransportScreenContent() {
                   width={26}
                   height={26}
                   borderRadius={13}
-                  backgroundColor={COLORS.goldDeep}
+                  backgroundColor={COLORS.gold}
                   alignItems="center"
                   justifyContent="center"
                 >
                   <Text
                     fontSize={11}
                     fontWeight="800"
-                    color={COLORS.onPrimary}
+                    color={COLORS.onAccent}
                   >
                     2
                   </Text>
@@ -336,14 +336,14 @@ function FreeTransportScreenContent() {
                   width={26}
                   height={26}
                   borderRadius={13}
-                  backgroundColor={COLORS.goldDeep}
+                  backgroundColor={COLORS.gold}
                   alignItems="center"
                   justifyContent="center"
                 >
                   <Text
                     fontSize={11}
                     fontWeight="800"
-                    color={COLORS.onPrimary}
+                    color={COLORS.onAccent}
                   >
                     3
                   </Text>

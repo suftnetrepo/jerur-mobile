@@ -2,14 +2,15 @@ import { Feather as Icon } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Stack, StyledPressable } from "fluent-styles";
 import type { AttendanceReminder } from "../api/attendance";
-import { COLORS, isDarkTheme } from "../theme/colors";
+import { COLORS } from "../theme/colors";
 import { SHADOW_HERO } from "../theme/shadows";
 import { Text } from "./text";
+import { hasCheckInCard } from "../home/hero";
 
 type Props = { reminder?: AttendanceReminder; isMemberSignedIn: boolean };
 
 export function AttendanceCheckInCard({ reminder, isMemberSignedIn }: Props) {
-  if (!reminder?.showReminder || !reminder.serviceId || !reminder.title) return null;
+  if (!reminder || !hasCheckInCard(reminder)) return null;
 
   const isLive = reminder.state === "LIVE";
 
@@ -42,7 +43,7 @@ export function AttendanceCheckInCard({ reminder, isMemberSignedIn }: Props) {
         borderRadius={24}
         padding={20}
         gap={16}
-        backgroundColor={isDarkTheme ? "#053B39" : COLORS.indigoDeep}
+        backgroundColor={COLORS.indigoDeep}
         style={[SHADOW_HERO, { overflow: "hidden" }]}
       >
         <Stack
@@ -64,7 +65,7 @@ export function AttendanceCheckInCard({ reminder, isMemberSignedIn }: Props) {
             paddingVertical={7}
             backgroundColor="rgba(255,255,255,0.13)"
           >
-            <Stack width={7} height={7} borderRadius={999} backgroundColor={isLive ? "#FB7185" : COLORS.gold} />
+            <Stack width={7} height={7} borderRadius={999} backgroundColor={isLive ? COLORS.error : COLORS.gold} />
             <Text variant="overline" fontSize={10} fontWeight="800" color={COLORS.onPrimary}>
               {reminder.eyebrow ?? "Check in available"}
             </Text>
@@ -103,11 +104,11 @@ export function AttendanceCheckInCard({ reminder, isMemberSignedIn }: Props) {
               <Stack width={30} height={30} borderRadius={10} alignItems="center" justifyContent="center" backgroundColor={COLORS.goldPale}>
                 <Icon name="check" size={17} color={COLORS.goldDeep} />
               </Stack>
-              <Text variant="button" fontSize={15} fontWeight="800" color={COLORS.indigo}>
+              <Text variant="button" fontSize={15} fontWeight="800" color={COLORS.ink}>
                 {isMemberSignedIn ? reminder.actionLabel ?? "Check in" : "Log in to check in"}
               </Text>
             </Stack>
-            <Icon name="arrow-right" size={18} color={COLORS.indigo} />
+            <Icon name="arrow-right" size={18} color={COLORS.ink} />
           </Stack>
         </StyledPressable>
       </Stack>

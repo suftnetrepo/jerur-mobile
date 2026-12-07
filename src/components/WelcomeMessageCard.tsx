@@ -198,7 +198,7 @@ function PlainQuoteCard({
 }) {
   return (
     <Stack
-      backgroundColor={COLORS.goldDeep}
+      backgroundColor={COLORS.indigoDeep}
       borderRadius={22}
       padding={26}
       paddingTop={34}

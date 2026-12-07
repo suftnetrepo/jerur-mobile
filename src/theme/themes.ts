@@ -32,6 +32,8 @@ export type AppColors = {
   border: string;
   white: string;
   onPrimary: string;
+  /** Text and icons on a gold surface. */
+  onAccent: string;
   error: string;
   errorLight: string;
 };
@@ -44,15 +46,18 @@ export const THEMES: Record<ThemeName, AppColors> = {
       indigo: "#1B2340", indigoDeep: "#12172A", gold: "#D9A441", goldDeep: "#8C6420",
       goldPale: "#F4E3C1", goldSoft: "#F3EADF", sage: "#5E7052", sageSoft: "#E6EBDD",
       border: "rgba(33,31,28,0.12)",
-      white: "#FFFFFF", onPrimary: "#FFFFFF", error: "#DC2626", errorLight: "#FEF2F2",
+      white: "#FFFFFF", onPrimary: "#FFFFFF", onAccent: "#1B2340", error: "#DC2626", errorLight: "#FEF2F2",
   },
+  // Navy and warm neutrals with the same gold as Light. `indigo` is the
+  // primary action colour: here a deeper gold, legible both as text on navy
+  // and behind white button labels.
   dark: {
-      ink: "#F3F7F8", inkSoft: "#A9BBC1", inkSoftest: "#71868E", inkDeep: "#D6E2E5",
-      paper: "#0D1B21", paperAlt: "#17282F", paperAltSoft: "#1C3038", paperSoft: "#08141A",
-      paperSoftest: "#112128", paperWarm: "#102229", chrome: "#17262D", chromeBorder: "#3B5660",
-      indigo: "#18B7B2", indigoDeep: "#0E817E", gold: "#52D7D2", goldDeep: "#75E4DF",
-      goldPale: "#163D3E", goldSoft: "#102F31", sage: "#73C7A1", sageSoft: "#17372D",
-      border: "rgba(218,236,240,0.14)", white: "#122229", onPrimary: "#FFFFFF",
+      ink: "#F4F3EF", inkSoft: "#B6B9C8", inkSoftest: "#7C8199", inkDeep: "#DEDFE8",
+      paper: "#12172A", paperAlt: "#1E2540", paperAltSoft: "#252D4B", paperSoft: "#0C1020",
+      paperSoftest: "#161C31", paperWarm: "#171C30", chrome: "#1C2239", chromeBorder: "#3A4364",
+      indigo: "#A87F30", indigoDeep: "#232C52", gold: "#D9A441", goldDeep: "#EBC16B",
+      goldPale: "#3B311D", goldSoft: "#2B2519", sage: "#9DBB8A", sageSoft: "#222F24",
+      border: "rgba(226,228,240,0.14)", white: "#181E34", onPrimary: "#FFFFFF", onAccent: "#12172A",
       error: "#FF8178", errorLight: "#3A2021",
   },
 };
@@ -60,7 +65,7 @@ export const THEMES: Record<ThemeName, AppColors> = {
 /** The choices in Settings > Appearance. */
 export const THEME_OPTIONS = [
   { name: "light", label: "Light", icon: "sun", description: "Warm, bright surfaces." },
-  { name: "dark", label: "Dark", icon: "moon", description: "Dark surfaces with teal highlights." },
+  { name: "dark", label: "Dark", icon: "moon", description: "Navy surfaces with gold highlights." },
 ] as const;
 
 export function isThemeName(value: unknown): value is ThemeName {
