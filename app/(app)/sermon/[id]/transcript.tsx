@@ -1,16 +1,28 @@
-import { Platform } from "react-native";
+import { FlatList, Linking, Platform, Share } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
-import { Stack, StyledPage, StyledPressable, StyledScrollView } from "fluent-styles";
+import { Stack, StyledPage, StyledPressable } from "fluent-styles";
 import { Text } from "../../../../src/components/text";
 import { AppBackHeader } from "../../../../src/components/AppBackHeader";
 import { FeatureGate } from "../../../../src/components/FeatureGate";
+import { PillButton } from "../../../../src/components/PillActionRow";
 import { ArticleDetailSkeleton } from "../../../../src/components/skeleton";
 import { useLatestSermons, useSermonTranscript } from "../../../../src/hooks/useChurchData";
-import { formatSermonDate, transcriptParagraphs } from "../../../../src/sermons/sermons";
+import { useSelectedChurch } from "../../../../src/church/SelectedChurchContext";
+import { extractYouTubeVideoId } from "../../../../src/lib/youtube";
+import {
+  formatSermonDate,
+  formatTranscriptShareText,
+  TRANSCRIPT_NOTICES,
+  transcriptRequestNotice,
+  type Transcript,
+} from "../../../../src/sermons/sermons";
+import { useTranscriptFontSize } from "../../../../src/sermons/use-transcript-font-size";
+import { getNotificationType } from "../../../../src/config/notificationTypes";
 import { COLORS, isDarkTheme } from "../../../../src/theme/colors";
 
 const H_PAD = 24;
+const ACCENT_COLOR = getNotificationType("sermon").color;
 
 export default function SermonTranscriptScreen() {
   return (
@@ -22,70 +34,112 @@ export default function SermonTranscriptScreen() {
 
 function SermonTranscriptContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: transcript, isLoading, isError, isFetching, refetch } = useSermonTranscript(id);
-  // Title and speaker come from the list Home already loaded.
+  const { church } = useSelectedChurch();
+  // Title, speaker and video link come from the list Home already loaded.
   const { data: sermons } = useLatestSermons();
   const sermon = sermons?.find((item) => item.id === id);
+  const videoId = sermon ? extractYouTubeVideoId(sermon.youtubeUrl) : null;
+  const { data, error, isLoading, isFetching, refetch } = useSermonTranscript(id, videoId);
+  const transcript: Transcript | undefined = data;
+  const font = useTranscriptFontSize();
+
   const meta = [sermon?.speakerName, formatSermonDate(sermon?.preachedAt ?? null)].filter(Boolean).join(" · ");
+  const ready = transcript && transcript.status === "ready" ? transcript : null;
+  const notice = ready
+    ? null
+    : transcript && transcript.status !== "ready"
+      ? TRANSCRIPT_NOTICES[transcript.status]
+      : error
+        ? transcriptRequestNotice((error as { response?: { status?: number } }).response?.status)
+        : null;
+
+  const watch = sermon && videoId ? () => Linking.openURL(sermon.youtubeUrl) : null;
+
+  const heading = sermon ? (
+    <Stack marginTop={8} paddingBottom={14} gap={4}>
+      <Text variant="header" fontWeight="800" color={COLORS.ink} style={{ lineHeight: 30 }} accessibilityRole="header">
+        {sermon.title}
+      </Text>
+      {meta ? (
+        <Text variant="subLabel" fontSize={12.5} color={COLORS.inkSoft}>
+          {meta}
+        </Text>
+      ) : null}
+    </Stack>
+  ) : null;
 
   return (
     <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="Transcript" />
 
-      {sermon ? (
-        <Stack paddingHorizontal={H_PAD} marginTop={8} paddingBottom={12} gap={4}>
-          <Text variant="header" fontWeight="800" color={COLORS.ink} style={{ lineHeight: 30 }} accessibilityRole="header">
-            {sermon.title}
-          </Text>
-          {meta ? (
-            <Text variant="subLabel" fontSize={12.5} color={COLORS.inkSoft}>
-              {meta}
+      {ready ? (
+        <FlatList
+          data={ready.paragraphs}
+          keyExtractor={(_, index) => String(index)}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: H_PAD, paddingBottom: 40 }}
+          ListHeaderComponent={
+            <>
+              {heading}
+              <Stack horizontal alignItems="center" flexWrap="wrap" gap={10} marginBottom={12}>
+                <SizeButton label="A−" accessibilityLabel="Decrease text size" disabled={!font.canDecrease} onPress={() => font.step(-1)} />
+                <SizeButton label="A+" accessibilityLabel="Increase text size" disabled={!font.canIncrease} onPress={() => font.step(1)} />
+                {watch ? <PillButton compact accent={ACCENT_COLOR} icon="youtube" label="Watch on YouTube" onPress={watch} /> : null}
+                {ready.shareAllowed && sermon ? (
+                  <PillButton
+                    compact
+                    accent={ACCENT_COLOR}
+                    icon="share-2"
+                    label="Share transcript"
+                    onPress={() => Share.share({ message: formatTranscriptShareText(sermon, church?.name, ready.paragraphs) })}
+                  />
+                ) : null}
+              </Stack>
+              <Text fontSize={12} color={COLORS.inkSoft} style={{ marginBottom: 16 }}>
+                {ready.isAutoGenerated ? "Auto-generated captions from YouTube. They may contain mistakes." : "Captions from YouTube."}
+              </Text>
+            </>
+          }
+          renderItem={({ item }) => (
+            <Text variant="body" fontSize={font.fontSize} color={COLORS.ink} style={{ lineHeight: Math.round(font.fontSize * 1.7), marginBottom: 16 }} selectable>
+              {item}
             </Text>
+          )}
+        />
+      ) : (
+        <Stack flex={1} paddingHorizontal={H_PAD}>
+          {heading}
+          {isLoading || (!notice && isFetching) ? (
+            <ArticleDetailSkeleton />
+          ) : notice ? (
+            <Stack flex={1} alignItems="center" justifyContent="center" gap={8}>
+              <Icon name={notice.canRetry ? "alert-circle" : "file-text"} size={30} color={COLORS.inkSoft} />
+              <Text variant="subtitle" fontSize={15} fontWeight="700" color={COLORS.ink} style={{ textAlign: "center" }}>
+                {notice.title}
+              </Text>
+              <Text fontSize={13} color={COLORS.inkSoft} style={{ textAlign: "center", marginBottom: 8 }}>
+                {notice.body}
+              </Text>
+              {watch ? <PillButton accent={ACCENT_COLOR} icon="youtube" label="Watch on YouTube" onPress={watch} /> : null}
+              {notice.canRetry ? (
+                <PillButton accent={ACCENT_COLOR} icon="refresh-cw" label={isFetching ? "Trying…" : "Try again"} onPress={() => refetch()} />
+              ) : null}
+            </Stack>
           ) : null}
         </Stack>
-      ) : null}
-
-      {isLoading ? (
-        <ArticleDetailSkeleton />
-      ) : transcript ? (
-        <StyledScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: H_PAD, paddingTop: 6, paddingBottom: 40 }}
-        >
-          {transcriptParagraphs(transcript).map((paragraph, index) => (
-            <Text key={index} variant="body" fontSize={16} color={COLORS.ink} style={{ lineHeight: 27, marginBottom: 16 }} selectable>
-              {paragraph}
-            </Text>
-          ))}
-        </StyledScrollView>
-      ) : isError ? (
-        <Message icon="alert-circle" title="Couldn't load the transcript" body="Check your connection and try again.">
-          <StyledPressable onPress={() => refetch()} disabled={isFetching} accessibilityRole="button" accessibilityLabel="Try again">
-            <Stack backgroundColor={COLORS.white} borderRadius={999} borderWidth={1} borderColor={COLORS.paperAlt} paddingHorizontal={18} paddingVertical={10}>
-              <Text variant="button" fontSize={13} color={COLORS.ink}>
-                {isFetching ? "Trying…" : "Try again"}
-              </Text>
-            </Stack>
-          </StyledPressable>
-        </Message>
-      ) : (
-        <Message icon="file-text" title="No transcript yet" body="A transcript hasn't been added for this message." />
       )}
     </StyledPage>
   );
 }
 
-function Message({ icon, title, body, children }: { icon: "alert-circle" | "file-text"; title: string; body: string; children?: React.ReactNode }) {
+function SizeButton({ label, accessibilityLabel, disabled, onPress }: { label: string; accessibilityLabel: string; disabled: boolean; onPress: () => void }) {
   return (
-    <Stack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32} gap={8}>
-      <Icon name={icon} size={30} color={COLORS.inkSoft} />
-      <Text variant="subtitle" fontSize={15} fontWeight="700" color={COLORS.ink} style={{ textAlign: "center" }}>
-        {title}
-      </Text>
-      <Text fontSize={13} color={COLORS.inkSoft} style={{ textAlign: "center", marginBottom: 8 }}>
-        {body}
-      </Text>
-      {children}
-    </Stack>
+    <StyledPressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }}>
+      <Stack backgroundColor={COLORS.white} borderRadius={999} borderWidth={1} borderColor={COLORS.chromeBorder} paddingHorizontal={14} paddingVertical={8} opacity={disabled ? 0.4 : 1}>
+        <Text variant="button" fontSize={12.5} color={COLORS.ink}>
+          {label}
+        </Text>
+      </Stack>
+    </StyledPressable>
   );
 }

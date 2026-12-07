@@ -20,6 +20,10 @@ export function SermonCardSkeleton() {
           <SkeletonText lines={2} lineHeight={16} lastLineWidth="75%" />
           <Skeleton width={130} height={12} borderRadius={4} />
           <Skeleton width={70} height={13} borderRadius={4} style={{ marginTop: 4 }} />
+          <Stack horizontal gap={10} marginTop={16}>
+            <Skeleton width={110} height={34} borderRadius={999} />
+            <Skeleton width={86} height={34} borderRadius={999} />
+          </Stack>
         </Stack>
       </Stack>
     </Stack>

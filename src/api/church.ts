@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import { LATEST_SERMON_COUNT, readTranscript, toLatestSermons } from "../sermons/sermons";
+import { LATEST_SERMON_COUNT, readTranscript, type Transcript, toLatestSermons } from "../sermons/sermons";
 import type { ChurchSettings, RegularService, FellowshipGroup, ChurchEvent, LatestSermon, Article, ArticleDetail } from "./types";
 
 // These paths match Jerur's actual route handlers directly (church/get,
@@ -46,10 +46,12 @@ export async function getLatestSermons(): Promise<LatestSermon[]> {
 }
 
 // Asked for only when a transcript is opened; the list never carries it.
-// null means the sermon has none.
-export async function getSermonTranscript(id: string): Promise<string | null> {
-  const { data } = await apiClient.get<{ data: { id?: string; transcript?: unknown } | null }>("/sermon/get", {
+// The first request for a video makes the backend fetch from YouTube, so it
+// gets longer than usual.
+export async function getSermonTranscript(id: string): Promise<Transcript> {
+  const { data } = await apiClient.get<{ data: unknown }>("/sermon/get", {
     params: { action: "transcript", id },
+    timeout: 35_000,
   });
   return readTranscript(id, data?.data);
 }

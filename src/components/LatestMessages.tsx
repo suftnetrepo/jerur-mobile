@@ -1,13 +1,10 @@
 import { memo, useCallback, useMemo } from "react";
-import { FlatList, Share, StyleSheet, useWindowDimensions, View } from "react-native";
-import { router } from "expo-router";
+import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Stack } from "fluent-styles";
 import { Text } from "./text";
 import { SermonCard } from "./SermonCard";
-import { PillButton } from "./PillActionRow";
 import { SermonCardSkeleton } from "./skeleton";
 import { useFeatureFlags } from "../hooks/useFeatureFlags";
-import { formatSermonShareText } from "../sermons/sermons";
 import { COLORS } from "../theme/colors";
 import { CARD_H_PAD } from "../theme/layout";
 import type { LatestSermon } from "../api/types";
@@ -33,23 +30,7 @@ const Message = memo(function Message({
     // The gap is the card's own margin (not `gap` on the list), so every cell
     // is exactly one snap interval wide and getItemLayout below is exact.
     <View style={{ width, marginRight: CARD_GAP }}>
-      <SermonCard sermon={sermon} isLatest={isLatest} />
-      <Stack horizontal gap={10} marginTop={10}>
-        <PillButton
-          compact
-          icon="file-text"
-          label="Transcript"
-          accessibilityLabel={`Transcript: ${sermon.title}`}
-          onPress={() => router.push(`/sermon/${sermon.id}/transcript` as any)}
-        />
-        <PillButton
-          compact
-          icon="share-2"
-          label="Share"
-          accessibilityLabel={`Share: ${sermon.title}`}
-          onPress={() => Share.share({ message: formatSermonShareText(sermon, churchName) })}
-        />
-      </Stack>
+      <SermonCard sermon={sermon} isLatest={isLatest} churchName={churchName} />
     </View>
   );
 });
@@ -114,10 +95,9 @@ export const LatestMessages = memo(function LatestMessages({
           snapToOffsets={snapOffsets}
           getItemLayout={getItemLayout}
           decelerationRate="fast"
-          // Only what is visible (a card and the peek) loads with Home.
-          initialNumToRender={2}
-          maxToRenderPerBatch={2}
-          windowSize={3}
+          // At most five cards, all drawn at once: the row takes the height of
+          // the tallest, so it never changes size while swiping.
+          initialNumToRender={count}
           contentContainerStyle={styles.content}
         />
       )}

@@ -1,11 +1,13 @@
 import { memo, useState } from "react";
-import { Image, Linking } from "react-native";
+import { Image, Linking, Share } from "react-native";
+import { router } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import { Stack, StyledPressable } from "fluent-styles";
 import { Text } from "./text";
+import { PillButton } from "./PillActionRow";
 import { extractYouTubeVideoId, getYouTubeThumbnailUrls } from "../lib/youtube";
 import { getNotificationType } from "../config/notificationTypes";
-import { formatSermonDate } from "../sermons/sermons";
+import { formatSermonDate, formatSermonShareText } from "../sermons/sermons";
 import { SHADOW_CARD } from "../theme/shadows";
 import { COLORS } from "../theme/colors";
 import { CARD_RADIUS } from "../theme/layout";
@@ -19,10 +21,19 @@ const ACCENT_COLOR = getNotificationType("sermon").color;
 
 /**
  * One sermon in Home's "Latest Messages" row. Tapping it opens
- * `youtubeUrl` via Linking — no in-app player, no WebView. Every text slot
- * keeps its height even when empty, so all cards are the same size.
+ * `youtubeUrl` via Linking — no in-app player, no WebView. Transcript and
+ * Share sit below a divider, outside that touch area, and act on this sermon.
+ * The card fills the row's height, with the actions at the bottom.
  */
-export const SermonCard = memo(function SermonCard({ sermon, isLatest }: { sermon: LatestSermon; isLatest: boolean }) {
+export const SermonCard = memo(function SermonCard({
+  sermon,
+  isLatest,
+  churchName,
+}: {
+  sermon: LatestSermon;
+  isLatest: boolean;
+  churchName: string | undefined;
+}) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
 
   const videoId = extractYouTubeVideoId(sermon.youtubeUrl);
@@ -45,8 +56,8 @@ export const SermonCard = memo(function SermonCard({ sermon, isLatest }: { sermo
   }
 
   return (
-    <StyledPressable onPress={handlePress} accessibilityRole="button" accessibilityLabel={`Watch sermon: ${sermon.title}`} style={{ flexGrow: 1 }}>
-      <Stack flexGrow={1} backgroundColor={COLORS.white} borderRadius={CARD_RADIUS} overflow="hidden" style={SHADOW_CARD}>
+    <Stack flexGrow={1} backgroundColor={COLORS.white} borderRadius={CARD_RADIUS} overflow="hidden" style={SHADOW_CARD}>
+      <StyledPressable onPress={handlePress} accessibilityRole="button" accessibilityLabel={`Watch sermon: ${sermon.title}`} style={{ flexGrow: 1 }}>
         <Stack style={{ height: 190, overflow: "hidden" }}>
           <Image
             source={{ uri: thumbnailUri }}
@@ -65,26 +76,28 @@ export const SermonCard = memo(function SermonCard({ sermon, isLatest }: { sermo
           </Stack>
         </Stack>
 
-        <Stack padding={18} gap={8}>
+        <Stack paddingHorizontal={18} paddingTop={16} paddingBottom={14} gap={8}>
           <Text variant="overline" fontSize={11} letterSpacing={0.8} color={ACCENT_COLOR}>
             {isLatest ? "Latest Sermon" : "Sermon"}
           </Text>
-          <Text variant="title" fontSize={17} fontWeight="800" color={COLORS.ink} numberOfLines={2} style={{ lineHeight: 22, minHeight: 44 }}>
+          <Text variant="title" fontSize={17} fontWeight="800" color={COLORS.ink} numberOfLines={2} style={{ lineHeight: 22 }}>
             {sermon.title}
           </Text>
 
           <Stack gap={2}>
-            <Text variant="label" fontSize={13} color={COLORS.inkSoft} numberOfLines={1} style={{ lineHeight: 18, minHeight: 18 }}>
+            <Text variant="label" fontSize={13} color={COLORS.inkSoft} numberOfLines={1} style={{ lineHeight: 18 }}>
               {sermon.speakerName}
             </Text>
-            <Text variant="bodySmall" color={COLORS.inkSoft} numberOfLines={1} style={{ lineHeight: 18, minHeight: 18 }}>
+            <Text variant="bodySmall" color={COLORS.inkSoft} numberOfLines={1} style={{ lineHeight: 18 }}>
               {metaParts.join(" · ")}
             </Text>
           </Stack>
 
-          <Text variant="body" fontSize={13} color={COLORS.inkSoft} numberOfLines={2} style={{ lineHeight: 18, minHeight: 36 }}>
-            {sermon.summary?.trim()}
-          </Text>
+          {sermon.summary?.trim() ? (
+            <Text variant="body" fontSize={13} color={COLORS.inkSoft} numberOfLines={2} style={{ lineHeight: 18 }}>
+              {sermon.summary.trim()}
+            </Text>
+          ) : null}
 
           <Stack horizontal alignItems="center" gap={6} marginTop={4}>
             <Icon name="youtube" size={14} color={ACCENT_COLOR} />
@@ -94,7 +107,29 @@ export const SermonCard = memo(function SermonCard({ sermon, isLatest }: { sermo
             <Icon name="arrow-right" size={13} color={ACCENT_COLOR} />
           </Stack>
         </Stack>
+      </StyledPressable>
+
+      <Stack paddingHorizontal={18} paddingBottom={16}>
+        <Stack height={1} backgroundColor={COLORS.chromeBorder} marginBottom={14} />
+        <Stack horizontal gap={10}>
+          <PillButton
+            compact
+            accent={ACCENT_COLOR}
+            icon="file-text"
+            label="Transcript"
+            accessibilityLabel={`Transcript: ${sermon.title}`}
+            onPress={() => router.push(`/sermon/${sermon.id}/transcript` as any)}
+          />
+          <PillButton
+            compact
+            accent={ACCENT_COLOR}
+            icon="share-2"
+            label="Share"
+            accessibilityLabel={`Share: ${sermon.title}`}
+            onPress={() => Share.share({ message: formatSermonShareText(sermon, churchName) })}
+          />
+        </Stack>
       </Stack>
-    </StyledPressable>
+    </Stack>
   );
 });

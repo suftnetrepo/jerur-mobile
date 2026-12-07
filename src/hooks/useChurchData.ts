@@ -55,12 +55,15 @@ export function useLatestSermons() {
   return useQuery({ queryKey: ["latest-sermons"], queryFn: churchApi.getLatestSermons, enabled });
 }
 
-export function useSermonTranscript(id: string | undefined) {
+/** Cached by YouTube video; react-query also merges concurrent requests. */
+export function useSermonTranscript(id: string | undefined, videoId: string | null) {
   const churchEnabled = useChurchQueryEnabled();
   return useQuery({
-    queryKey: ["sermon-transcript", id],
+    queryKey: ["sermon-transcript", videoId ?? id],
     queryFn: () => churchApi.getSermonTranscript(id as string),
     enabled: churchEnabled && !!id,
+    // Text rarely changes; "no transcript" answers are asked again next time.
+    staleTime: (query) => (query.state.data?.status === "ready" ? 30 * 60_000 : 0),
   });
 }
 

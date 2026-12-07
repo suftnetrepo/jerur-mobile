@@ -25,18 +25,24 @@ export function PillActionRow({ actions }: { actions: PillAction[] }) {
   );
 }
 
-/** The Home category pill. `compact` is the smaller one under a sermon card. */
+/**
+ * The Home category pill. `compact` is the smaller one inside a sermon card,
+ * where `accent` colours the icon and a stronger border separates it from
+ * the card behind.
+ */
 export function PillButton({
   icon,
   label,
   onPress,
   compact = false,
+  accent,
   accessibilityLabel,
 }: {
   icon: string;
   label: string;
   onPress: () => void;
   compact?: boolean;
+  accent?: string;
   accessibilityLabel?: string;
 }) {
   return (
@@ -50,9 +56,9 @@ export function PillButton({
         paddingHorizontal={compact ? 14 : 16}
         paddingVertical={compact ? 8 : 11}
         borderWidth={1}
-        borderColor={COLORS.paperAlt}
+        borderColor={accent ? COLORS.chromeBorder : COLORS.paperAlt}
       >
-        <Icon name={icon as any} size={compact ? 14 : 15} color={COLORS.ink} />
+        <Icon name={icon as any} size={compact ? 14 : 15} color={accent ?? COLORS.ink} />
         <Text variant="button" fontSize={compact ? 12.5 : 13} color={COLORS.ink}>
           {label}
         </Text>
