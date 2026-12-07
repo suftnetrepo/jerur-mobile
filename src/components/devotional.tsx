@@ -3,12 +3,12 @@ import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions 
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Stack, StyledPressable, StyledText } from "fluent-styles";
-import { Text } from "./text";
+import { HEADING_MAX_SCALE, Heading, NAV_MAX_SCALE, Text } from "./text";
 import { COLORS } from "../theme/colors";
 import { SHADOW_SOFT } from "../theme/shadows";
 import { DevotionalArtwork } from "../devotional/DevotionalArtwork";
 import { MONTH_NAMES } from "../devotional/month-themes";
-import { toLocalDateKey } from "../devotional/logic";
+import { toLocalDateKey, weekHeadingDate } from "../devotional/logic";
 import type { DevotionalEntry, DevotionalMonthTheme } from "../devotional/types";
 import type { InspirationVerse } from "../inspiration/types";
 
@@ -66,9 +66,9 @@ export function DevotionalHeader({
 }) {
   const { width, fontScale } = useWindowDimensions();
   const roomForTitle = width - HEADER_PADDING * 2 - HEADER_BUTTON * 3 - HEADER_GAP * 3;
-  const stacked = roomForTitle < HEADER_TITLE_WIDTH * fontScale;
+  const stacked = roomForTitle < HEADER_TITLE_WIDTH * Math.min(fontScale, NAV_MAX_SCALE);
   const title = (
-    <StyledText accessibilityRole="header" color={COLORS.ink} textAlign="center">
+    <StyledText accessibilityRole="header" maxFontSizeMultiplier={NAV_MAX_SCALE} color={COLORS.ink} textAlign="center">
       Daily Devotional
     </StyledText>
   );
@@ -115,8 +115,8 @@ export const DevotionalDayItem = memo(function DevotionalDayItem({
           { backgroundColor: isSelected ? COLORS.indigo : pressed && Platform.OS === "ios" ? COLORS.paperAlt : "transparent" },
         ]}
       >
-        <Text fontSize={11} fontWeight="700" color={isSelected ? COLORS.onPrimary : COLORS.inkSoftest}>{WEEKDAY_LETTERS[weekdayIndex]}</Text>
-        <Text fontSize={17} fontWeight="800" color={isSelected ? COLORS.onPrimary : COLORS.ink}>{date.getDate()}</Text>
+        <Text maxFontSizeMultiplier={NAV_MAX_SCALE} fontSize={11} fontWeight="700" color={isSelected ? COLORS.onPrimary : COLORS.inkSoftest}>{WEEKDAY_LETTERS[weekdayIndex]}</Text>
+        <Text maxFontSizeMultiplier={NAV_MAX_SCALE} fontSize={17} fontWeight="800" color={isSelected ? COLORS.onPrimary : COLORS.ink}>{date.getDate()}</Text>
         {isCompleted ? (
           <Stack width={16} height={16} borderRadius={8} alignItems="center" justifyContent="center" backgroundColor={isSelected ? "rgba(255,255,255,0.25)" : COLORS.sageSoft}>
             <Feather name="check" size={10} color={isSelected ? COLORS.onPrimary : COLORS.sage} />
@@ -153,10 +153,10 @@ export function DevotionalWeekStrip({
   onPreviousWeek: () => void;
   onNextWeek: () => void;
 }) {
-  const visibleMonth = weekDates[3] ?? weekDates[0];
+  const heading = weekHeadingDate(weekDates, selectedDate);
   return (
     <Stack paddingHorizontal={20} paddingTop={4} paddingBottom={10} gap={10}>
-      <Text fontSize={16} fontWeight="800" color={COLORS.ink}>{MONTH_NAMES[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}</Text>
+      <Heading fontSize={16} fontWeight="800" color={COLORS.ink}>{MONTH_NAMES[heading.getMonth()]} {heading.getFullYear()}</Heading>
       <Stack horizontal alignItems="center" gap={2}>
         <StyledPressable accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={8} onPress={onPreviousWeek}>
           <Stack width={28} height={44} alignItems="center" justifyContent="center"><Feather name="chevron-left" size={18} color={COLORS.inkSoft} /></Stack>
@@ -197,9 +197,9 @@ export function MonthlyThemeCard({ theme, completed, total }: { theme: Devotiona
       <Stack position="absolute" top={0} left={0} right={0} bottom={0}>
         <DevotionalArtwork variant={theme.artworkVariant} primaryColor={theme.primaryColor} secondaryColor={theme.secondaryColor} accentColor={theme.accentColor} />
       </Stack>
-      <Text variant="overline" fontSize={11} letterSpacing={1.4} color={theme.accentColor}>{MONTH_NAMES[theme.month - 1].toUpperCase()} </Text>
+      <Heading variant="overline" fontSize={11} letterSpacing={1.4} color={theme.accentColor}>{MONTH_NAMES[theme.month - 1].toUpperCase()} </Heading>
       <Stack gap={1}>
-        <Text fontSize={25} fontWeight="800" color={COLORS.onPrimary} style={{ lineHeight: 31 }}>{theme.title}</Text>
+        <Heading fontSize={25} fontWeight="800" color={COLORS.onPrimary} style={{ lineHeight: 31 }}>{theme.title}</Heading>
         <Text fontSize={13.5} color="rgba(255,255,255,0.82)">{theme.description}</Text>
       </Stack>
       <Stack marginTop={8} gap={6}>
@@ -232,12 +232,12 @@ export function DevotionalContentCard({
   return (
     <Stack marginHorizontal={20} marginBottom={16} padding={22} borderRadius={24} gap={16} backgroundColor={COLORS.white} borderWidth={0.1} borderColor={COLORS.chromeBorder} style={SHADOW_SOFT}>
       <Stack horizontal alignItems="center" justifyContent="space-between">
-        <Text variant="overline" fontSize={11} letterSpacing={1.2} color={COLORS.sage}>{isToday ? `TODAY · ${devotional.estimatedReadMinutes} MIN` : selectedDateLabel}</Text>
+        <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} variant="overline" fontSize={11} letterSpacing={1.2} color={COLORS.sage}>{isToday ? `TODAY · ${devotional.estimatedReadMinutes} MIN` : selectedDateLabel}</Text>
         <StyledPressable accessibilityRole="button" accessibilityLabel={isFavorite ? "Remove bookmark" : "Bookmark this devotional"} hitSlop={8} onPress={onToggleFavorite}>
           <Feather name="bookmark" size={20} color={isFavorite ? COLORS.goldDeep : COLORS.inkSoft} />
         </StyledPressable>
       </Stack>
-      <Text fontSize={23} fontWeight="800" color={COLORS.ink} style={{ lineHeight: 29 }}>{devotional.title}</Text>
+      <Heading fontSize={23} fontWeight="800" color={COLORS.ink} style={{ lineHeight: 29 }}>{devotional.title}</Heading>
       {verse ? (
         <>
           <Text fontSize={fontSize} color={COLORS.ink} style={{ lineHeight: Math.round(fontSize * 1.6) }}>&ldquo;{verse.text}&rdquo;</Text>
@@ -262,7 +262,7 @@ export function ReflectionCard({ reflection, reflectionQuestion, fontSize }: { r
         <Stack width={36} height={36} borderRadius={18} alignItems="center" justifyContent="center" backgroundColor={COLORS.sageSoft}>
           <Feather name="feather" size={17} color={COLORS.sage} />
         </Stack>
-        <Text flexShrink={1} fontSize={17} fontWeight="800" color={COLORS.ink}>Reflection</Text>
+        <Heading flexShrink={1} fontSize={17} fontWeight="800" color={COLORS.ink}>Reflection</Heading>
       </Stack>
       <Text fontSize={fontSize - 2} color={COLORS.inkSoft} style={{ lineHeight: Math.round((fontSize - 2) * 1.55) }}>{reflection}</Text>
       <Stack horizontal alignItems="flex-start" gap={10} padding={14} borderRadius={16} backgroundColor={COLORS.paperAlt}>
@@ -274,8 +274,9 @@ export function ReflectionCard({ reflection, reflectionQuestion, fontSize }: { r
 }
 
 function CompactActionCard({ icon, label, preview, onPress }: { icon: string; label: string; preview: string; onPress: () => void }) {
+  const stacked = useStackedActionCards();
   return (
-    <StyledPressable accessibilityRole="button" accessibilityLabel={`${label}: ${preview}`} onPress={onPress} style={{ flex: 1 }}>
+    <StyledPressable accessibilityRole="button" accessibilityLabel={`${label}: ${preview}`} onPress={onPress} style={stacked ? undefined : { flex: 1 }}>
       <Stack padding={16} borderRadius={20} gap={10} minHeight={128} backgroundColor={COLORS.white} borderWidth={0.1} borderColor={COLORS.chromeBorder} style={SHADOW_SOFT}>
         <Stack horizontal alignItems="center" justifyContent="space-between">
           <Stack width={38} height={38} borderRadius={19} alignItems="center" justifyContent="center" backgroundColor={COLORS.goldPale}>
@@ -284,12 +285,17 @@ function CompactActionCard({ icon, label, preview, onPress }: { icon: string; la
           <Feather name="chevron-right" size={17} color={COLORS.inkSoftest} />
         </Stack>
         <Stack gap={3}>
-          <Text fontSize={14.5} fontWeight="800" color={COLORS.ink}>{label}</Text>
+          <Heading fontSize={14.5} fontWeight="800" color={COLORS.ink}>{label}</Heading>
           <Text numberOfLines={2} fontSize={12} color={COLORS.inkSoft} style={{ lineHeight: 17 }}>{preview}</Text>
         </Stack>
       </Stack>
     </StyledPressable>
   );
+}
+
+/** The prayer and action cards go one above the other with large text. */
+export function useStackedActionCards() {
+  return useWindowDimensions().fontScale > HEADING_MAX_SCALE;
 }
 
 export function PrayerCard({ prayer, onPress }: { prayer: string; onPress: () => void }) {
@@ -325,7 +331,7 @@ export function DevotionalCompleteButton({
       <StyledPressable accessibilityRole="button" accessibilityLabel={isCompleted ? "Mark today incomplete" : "Mark today complete"} onPress={onToggle} style={{ flex: 1 }}>
         <Stack horizontal flex={1} alignItems="center" justifyContent="center" gap={9} minHeight={54} paddingHorizontal={12} paddingVertical={8} borderRadius={27} backgroundColor={isCompleted ? COLORS.sage : COLORS.indigo}>
           <Feather name="check-circle" size={18} color={COLORS.onPrimary} />
-          <Text flexShrink={1} textAlign="center" fontSize={15} fontWeight="800" color={COLORS.onPrimary}>{isCompleted ? "Completed" : "Mark Today Complete"}</Text>
+          <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} flexShrink={1} textAlign="center" fontSize={15} fontWeight="800" color={COLORS.onPrimary}>{isCompleted ? "Completed" : "Mark Today Complete"}</Text>
         </Stack>
       </StyledPressable>
       <StyledPressable accessibilityRole="button" accessibilityLabel="Next day" hitSlop={8} onPress={canGoNext ? onNext : undefined}>

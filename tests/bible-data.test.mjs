@@ -1,7 +1,8 @@
 /**
  * The real generated Bible library (src/bible/data) against the vendored,
  * hash-pinned sources (assets/bible-sources): what's on disk is exactly what
- * the generator produces, KJV/ASV/YLT text is byte-identical to the source,
+ * the generator produces, KJV/ASV/YLT text is byte-identical to the source
+ * (bar one listed KJV correction),
  * WEB differs only by the documented cleanup, and every gap is a listed,
  * explained omission.
  */
@@ -88,7 +89,9 @@ function compareWithSource(versionId, expectText) {
 
 test("KJV, ASV and YLT text is identical to the source, verse for verse", () => {
   for (const id of ["kjv", "asv", "ylt"]) {
-    assert.equal(compareWithSource(id, (raw) => raw), 31102, id);
+    // The one verified source correction (Galatians 2:20), nothing else.
+    const expected = (raw) => (id === "kjv" ? raw.replace("neverthless", "nevertheless") : raw);
+    assert.equal(compareWithSource(id, expected), 31102, id);
   }
 });
 
@@ -172,11 +175,13 @@ test("WEB cleanup removes notes only: every source word is kept, in order", () =
 // commit 4ec465e): every verse with text, in canonical order, each followed by "\n".
 const LEGACY_KJV_DIGEST = "18a5995e1476f9cf50a8588e6156171d1ae0bd51e52bef997f12af186619ac3e";
 
-test("KJV is identical to the text the app shipped before this change", () => {
+test("KJV is identical to the previously shipped text apart from Galatians 2:20", () => {
   const hash = createHash("sha256");
   for (const book of lib.books) {
     for (const chapter of readJson(`kjv/${book.slug}.json`).chapters) {
-      for (const text of chapter) if (text !== null) hash.update(`${text}\n`);
+      // Undo the one correction so every other character is still pinned.
+      const shipped = (text) => (text.startsWith("I am crucified with Christ:") ? text.replace("nevertheless", "neverthless") : text);
+      for (const text of chapter) if (text !== null) hash.update(`${shipped(text)}\n`);
     }
   }
   assert.equal(hash.digest("hex"), LEGACY_KJV_DIGEST);

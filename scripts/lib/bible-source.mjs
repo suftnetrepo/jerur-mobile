@@ -10,8 +10,8 @@
  * Versification: KJV's rows are the reference. Every other translation must
  * have exactly the same verse references except for the differences listed
  * in KNOWN_OMITTED_VERSES — anything else (a shifted, duplicated, extra or
- * missing verse) stops the build. Verse text is copied verbatim; the only
- * transformation is the documented WEB cleanup (cleanVerseText).
+ * missing verse) stops the build. Verse text is copied verbatim apart from
+ * the documented WEB cleanup (cleanVerseText) and SOURCE_CORRECTIONS.
  */
 
 export const SOURCE_FILES = Object.freeze(["t_kjv.js", "t_asv.js", "t_web.js", "t_ylt.js", "key_english.js", "bible_version_key.js"]);
@@ -54,6 +54,16 @@ export const KNOWN_OMITTED_VERSES = Object.freeze({
 });
 
 const PLACEHOLDER_TEXT = new Set(["", "[]"]);
+
+/**
+ * Verified transcription errors in the vendored sources, fixed one verse at a
+ * time (the sources themselves stay as received). Only add an entry after
+ * checking the reading against independent editions of that translation.
+ */
+export const SOURCE_CORRECTIONS = Object.freeze({
+  // Galatians 2:20 — Bible Gateway and Bible Hub KJV both read "nevertheless".
+  kjv: { "48:2:20": ["neverthless", "nevertheless"] },
+});
 
 export class BibleSourceError extends Error {
   constructor(message) {
@@ -163,7 +173,8 @@ function readRows(versionId, rows, booksByNumber) {
     if (typeof raw !== "string") throw new BibleSourceError(`${versionId}: ${refKey(book, chapter, verse)} text is not a string`);
 
     const cleaned = cleanVerseText(versionId, raw);
-    const text = cleaned.text;
+    const correction = SOURCE_CORRECTIONS[versionId]?.[refKey(book, chapter, verse)];
+    const text = correction ? cleaned.text.replace(...correction) : cleaned.text;
     if (!PLACEHOLDER_TEXT.has(text)) {
       if (/[\\{}\u0000-\u001f�]/.test(text)) throw new BibleSourceError(`${versionId}: ${refKey(book, chapter, verse)} contains corrupted characters: ${JSON.stringify(text.slice(0, 80))}`);
       if (/&[#a-zA-Z0-9]+;|<\/?[a-zA-Z][^>]*>/.test(text)) throw new BibleSourceError(`${versionId}: ${refKey(book, chapter, verse)} contains HTML markup: ${JSON.stringify(text.slice(0, 80))}`);

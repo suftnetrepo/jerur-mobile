@@ -11,6 +11,7 @@ import {
   DevotionalDataError,
   DevotionalEmptyState,
   DevotionalHeader,
+  useStackedActionCards,
   DevotionalWeekStrip,
   MonthlyThemeCard,
   PrayerCard,
@@ -48,6 +49,7 @@ function DevotionalContent() {
   const { completedIds, isCompleted, toggleCompleted, error: completionError } = useDevotionalCompletion();
   const { favoriteIds, isFavorite, toggleFavorite, error: favoriteError } = useDevotionalFavorites();
   const { fontSize, increase, decrease, reset, canIncrease, canDecrease } = useDevotionalFontSize();
+  const stackActionCards = useStackedActionCards();
 
   const weekDates = useMemo(() => getWeekDates(weekStart), [weekStart]);
   const devotional = useMemo(() => getDevotionalForSelectedDate(selectedDate), [selectedDate]);
@@ -103,7 +105,7 @@ function DevotionalContent() {
             />
             {favoriteError ? <Text marginHorizontal={20} marginBottom={12} fontSize={12} color={COLORS.error}>{favoriteError}</Text> : null}
             <ReflectionCard reflection={devotional.reflection} reflectionQuestion={devotional.reflectionQuestion} fontSize={fontSize} />
-            <Stack horizontal gap={12} marginHorizontal={20} marginBottom={16}>
+            <Stack horizontal={!stackActionCards} gap={12} marginHorizontal={20} marginBottom={16}>
               <PrayerCard prayer={devotional.prayer} onPress={() => setExpandedSheet("prayer")} />
               <DailyActionCard dailyAction={devotional.dailyAction} onPress={() => setExpandedSheet("action")} />
             </Stack>

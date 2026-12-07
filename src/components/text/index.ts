@@ -1,3 +1,5 @@
+import { createElement } from 'react'
+import { Platform } from 'react-native'
 import { styled, StyledText, StyledTextProps } from 'fluent-styles'
 
 /**
@@ -210,5 +212,29 @@ const Text = styled<AppTextProps>(StyledText, {
   },
 })
 
-export { Text }
+/**
+ * Largest system text scale applied to chrome. Reading text (Scripture,
+ * devotional content, body copy) is never capped.
+ */
+const NAV_MAX_SCALE = 1.4 // navigation titles and the calendar strip
+const HEADING_MAX_SCALE = 1.6 // headings and button labels
+
+/**
+ * Android only finds the Plus Jakarta files under their own names: asked for
+ * a heavy weight as well, it draws the system font while still measuring
+ * ours, which leaves a blank line under some wrapped headings.
+ */
+const ANDROID_FAMILY_ONLY = Platform.OS === 'android' ? { fontWeight: 'normal' as const } : null
+
+/** A heading: capped scaling, and the same font on both platforms. */
+function Heading({ style, ...props }: AppTextProps) {
+  return createElement(Text, {
+    accessibilityRole: 'header',
+    maxFontSizeMultiplier: HEADING_MAX_SCALE,
+    ...props,
+    style: { ...(style as object), ...ANDROID_FAMILY_ONLY },
+  })
+}
+
+export { Text, Heading, NAV_MAX_SCALE, HEADING_MAX_SCALE }
 export type { AppTextProps, TextVariant }

@@ -9,14 +9,16 @@ import { devotionalData } from "../src/devotional/data";
 import { getVerseById } from "../src/devotional/logic";
 import { getBooks } from "../src/bible/bible-books";
 import { getVerseRange } from "../src/bible/bible-lookup";
+import { SOURCE_CORRECTIONS } from "../scripts/lib/bible-source.mjs";
+import { parseSources, readVendoredSources } from "../scripts/generate-bible-data.mjs";
+import { fileURLToPath } from "node:url";
 
 const verses = Object.values(inspirationData.verses);
 
 // The only differences allowed, each exactly as written: [devotional wording,
-// app KJV wording]. "neverthless" is a typo in the app's KJV source, "our's"
-// an old spelling; "NUN." is a Psalm 119 stanza heading the reader omits.
+// app KJV wording]. "our's" is an old spelling; "NUN." is a Psalm 119 stanza
+// heading the reader omits.
 const ACCEPTED = {
-  "Galatians 2:20": ["nevertheless", "neverthless"],
   "Titus 3:14": [" ours ", " our's "],
   "Psalm 119:105": ["NUN. ", ""],
 };
@@ -62,4 +64,15 @@ test("the corrected Matthew devotionals show the right passages", () => {
   }
   assert.equal(verseOn(10, 26).reference, "Matthew 26:41");
   assert.match(verseOn(10, 26).text, /^Watch and pray, .* the flesh is weak\.$/);
+});
+
+test("the verified Galatians 2:20 correction is in the app's KJV", () => {
+  assert.match(getVerseRange("kjv", 48, 2, 20, 20)[0].text, /^I am crucified with Christ: nevertheless I live;/);
+  const raw = parseSources(readVendoredSources(fileURLToPath(new URL("../assets/bible-sources", import.meta.url))));
+  for (const [version, entries] of Object.entries(SOURCE_CORRECTIONS)) {
+    for (const [ref, [wrong]] of Object.entries(entries)) {
+      const row = raw.rowsByVersion[version].find(({ field }) => field.slice(1, 4).join(":") === ref);
+      assert.ok(row.field[4].includes(wrong), `${version} ${ref}: the source no longer needs this correction`);
+    }
+  }
 });
