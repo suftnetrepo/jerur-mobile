@@ -170,13 +170,9 @@ optional message, and a "pastor should reach out" flag. The member's session tok
 the selected church changes — a member registered at one church has no session at another.
 
 **Deferred, on purpose — confirmed with the client, not an oversight:**
-- **Contact / Prayer Request / Testimony / WOFBI Registration** still post to `church-site`'s
-  Winners-Chapel-specific Brevo email routes. There's no Jerur equivalent for these — `contact/create`
-  and `testimony/create` in Jerur require a logged-in **staff** session (`getUserSession`), not a
-  public visitor submission. Until Jerur exposes a public submission endpoint keyed by the selected
-  church's `email` field, these four screens only make sense for Winners Chapel. **They are not yet
-  gated to only show for Winners Chapel** — that's the next thing to do once the plan for these is
-  settled, so they don't silently misfire for a different selected church.
+- **Contact / Prayer Request / Testimony / WOFBI Registration** open a pre-filled draft in the
+  member's email app (`src/lib/church-email.ts`), addressed to the selected church; nothing is
+  posted to a server. The `church-site` email functions in `src/api/submissions.ts` are unused.
 - **Attendance / check-in** — UI is built (`app/(app)/check-in.tsx`), calling `/attendance/submit`
   with a member session token. This only works once the `jerur-api-patch` (delivered separately,
   containing `member/register`, `member/login`, `attendance/submit`, and the `Member` model's PIN

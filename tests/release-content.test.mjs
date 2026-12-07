@@ -71,7 +71,7 @@ test("production server addresses are accepted, development and malformed ones r
     { EXPO_PUBLIC_JERUR_BASE_URL: "http://localhost:8787/api" },
     { EXPO_PUBLIC_JERUR_BASE_URL: "https://192.168.1.74/api" },
     { EXPO_PUBLIC_JERUR_BASE_URL: "https://jerur.com" },
-    { EXPO_PUBLIC_CHURCH_SITE_URL: "https://jerur.com/api" }, // posted to /api/api/… and got 404
+    { EXPO_PUBLIC_CHURCH_SITE_URL: "https://jerur.com/api" }, // the client appends /api itself
     { EXPO_PUBLIC_CHURCH_SITE_URL: "" },
   ]) {
     assert.equal(verifyReleaseEnv({ ...good, ...bad }).length, 1, JSON.stringify(bad));
