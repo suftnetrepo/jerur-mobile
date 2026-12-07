@@ -10,7 +10,10 @@ import type { ChurchSettings, RegularService, FellowshipGroup, ChurchEvent, Late
 // church is currently selected (see src/church/SelectedChurchContext.tsx).
 
 export async function getSettings(): Promise<ChurchSettings | null> {
-  const { data } = await apiClient.get<{ data: ChurchSettings; enabledFeatureIds?: string[] }>("/church/get");
+  const { data } = await apiClient.get<{ data: ChurchSettings; enabledFeatureIds?: string[] }>("/church/get", {
+    // A connection that never answers should fall back to the saved copy.
+    timeout: 15_000,
+  });
   if (!data?.data) return null;
   return { ...data.data, features: data.data.features ?? data.enabledFeatureIds ?? [] };
 }

@@ -85,6 +85,8 @@ export default function HomeScreen() {
       // refresh schedules explicitly; otherwise a newly configured session
       // can remain hidden behind the previous React Query cache entry.
       void Promise.all([
+        // A first load that failed (offline) is tried again on return.
+        queryClient.refetchQueries({ queryKey: ["settings"], predicate: (query) => query.state.status === "error" }),
         queryClient.invalidateQueries({ queryKey: ["regular-services"] }),
         queryClient.invalidateQueries({ queryKey: ["prayer-times"] }),
         queryClient.invalidateQueries({ queryKey: ["attendance-reminder"] }),
