@@ -34,7 +34,11 @@ export async function openChurchEmailDraft({
   ].join("\n");
   const url = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
-  const supported = await Linking.canOpenURL(url);
-  if (!supported) throw new Error("No email app is available on this device.");
-  await Linking.openURL(url);
+  // No canOpenURL check first: Android 11+ and iOS answer "no" for mail apps
+  // the build hasn't declared. openURL itself rejects when there is none.
+  try {
+    await Linking.openURL(url);
+  } catch {
+    throw new Error("No email app is available on this device.");
+  }
 }

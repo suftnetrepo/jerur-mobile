@@ -47,25 +47,17 @@ function ContactScreenContent() {
   const phone = settings?.mobile || "";
   const primaryPhone = phone.split(" / ")[0].trim();
 
-  // Both awaited + guarded with canOpenURL — a bare `Linking.openURL(...)`
-  // call left unhandled here means a rejection (no mail/phone handler
-  // registered, e.g. no telephony on the iOS Simulator) surfaces as an
-  // "Uncaught (in promise...)" error instead of a message the member can
-  // actually read. Reuses the same error banner the message form already
-  // shows below.
+  // Awaited and caught, so a device with no mail or phone app shows a
+  // message in the form's banner. No canOpenURL check first: see
+  // src/lib/church-email.ts.
   async function handleEmailPress() {
     const to = email.trim();
     if (!to) return;
     try {
       const url = `mailto:${to}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        setChannelError("No email app is available on this device.");
-        return;
-      }
       await Linking.openURL(url);
     } catch {
-      setChannelError("Couldn't open your email app. Please try again.");
+      setChannelError("No email app is available on this device.");
     }
   }
 
@@ -74,14 +66,9 @@ function ContactScreenContent() {
     if (!dialablePhone) return;
     try {
       const url = `tel:${dialablePhone}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        setChannelError("This device can't make phone calls.");
-        return;
-      }
       await Linking.openURL(url);
     } catch {
-      setChannelError("Couldn't start the call. Please try again.");
+      setChannelError("This device can't make phone calls.");
     }
   }
 
