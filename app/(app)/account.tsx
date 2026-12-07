@@ -125,6 +125,7 @@ function LoggedInView({
         confirmLabel: "Delete",
         cancelLabel: "Cancel",
         destructive: true,
+        theme: isDarkTheme ? "dark" : "light",
       });
       if (!firstConfirmed) return;
 
@@ -134,6 +135,7 @@ function LoggedInView({
         confirmLabel: "Delete",
         cancelLabel: "Keep",
         destructive: true,
+        theme: isDarkTheme ? "dark" : "light",
       });
       if (!finalConfirmed) return;
 
@@ -395,7 +397,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
             switchMode("login");
             setLoginForm((f) => ({ ...f, identifier: isEmail ? registerForm.email.trim() : registerForm.mobile.trim() }));
           },
-          theme: "light",
+          theme: isDarkTheme ? "dark" : "light",
         });
       } else {
         toast.error(apiErrorMessage(err, "Registration failed. Please try again."));

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image, Linking, Platform, Share, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
@@ -27,7 +28,8 @@ function formatDate(value: string | null | undefined): string | null {
 // Premium, readable typography for the rich-text body — headings/quotes
 // tuned to sit comfortably alongside the rest of the app's serif-free,
 // generous-line-height reading style (see "A word of welcome" on Home).
-const HTML_TAGS_STYLES: Record<string, MixedStyleDeclaration> = {
+// A function, so the colours are read after the theme is applied.
+const htmlTagsStyles = (): Record<string, MixedStyleDeclaration> => ({
   body: { color: COLORS.ink, fontSize: 15.5, lineHeight: 25 },
   p: { marginTop: 0, marginBottom: 16 },
   h1: { fontSize: 22, fontWeight: "800", color: COLORS.ink, marginTop: 8, marginBottom: 12, lineHeight: 28 },
@@ -53,7 +55,7 @@ const HTML_TAGS_STYLES: Record<string, MixedStyleDeclaration> = {
     color: COLORS.inkSoft,
     fontStyle: "italic",
   },
-};
+});
 
 export default function ArticleDetailScreen() {
   return (
@@ -67,6 +69,8 @@ function ArticleDetailScreenContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: article, isLoading, isError } = useArticleDetail(id);
   const { width: windowWidth } = useWindowDimensions();
+  // RenderHTML wants a stable object; the screen remounts on a theme change.
+  const [tagsStyles] = useState(htmlTagsStyles);
 
   function handleShare() {
     if (!article) return;
@@ -128,7 +132,7 @@ function ArticleDetailScreenContent() {
             <RenderHTML
               contentWidth={windowWidth - H_PAD * 2}
               source={{ html: article.content }}
-              tagsStyles={HTML_TAGS_STYLES}
+              tagsStyles={tagsStyles}
               renderersProps={{
                 a: {
                   onPress: (_event, href) => {

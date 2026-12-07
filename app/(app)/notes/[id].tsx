@@ -82,6 +82,7 @@ function NoteDetailScreenContent() {
       confirmLabel: "Delete",
       cancelLabel: "Cancel",
       destructive: true,
+      theme: isDarkTheme ? "dark" : "light",
     });
     if (!confirmed) return;
     await deleteNote(id);

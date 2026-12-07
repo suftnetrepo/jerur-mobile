@@ -1,16 +1,14 @@
-import { DEFAULT_THEME_ID, THEMES, type AppColors, type ThemeId } from "./themes";
+import { DEFAULT_THEME, THEMES, type AppColors, type ThemeName } from "./themes";
 
 // Kept as a stable object so every existing `COLORS.*` call site remains
 // source-compatible. ThemeProvider updates its values before remounting the
-// app shell; new components can use `useColors()` directly.
-export const COLORS: AppColors = { ...THEMES[DEFAULT_THEME_ID].colors };
+// app shell. Read it while rendering: a value copied at module load keeps the
+// startup colours (tests/theme.test.mjs checks for that).
+export const COLORS: AppColors = { ...THEMES[DEFAULT_THEME] };
 
-// Only the "dark" theme has an actual dark background — "midnight" reads
-// dark by name but its paper colors are light (`#FAFBFC` etc; navy is just
-// its accent). Matches the isDark check appearance.tsx already uses for
-// StyledPage's statusBarStyle. Reassigned in applyThemeColors() alongside
-// COLORS itself, same live-binding-on-remount contract.
-export let isDarkTheme: boolean = DEFAULT_THEME_ID === "dark";
+// Reassigned in applyThemeColors() alongside COLORS itself, same
+// live-binding-on-remount contract.
+export let isDarkTheme = false;
 
 const formFieldColors = (colors: AppColors) => ({
   background: colors.paperAlt,
@@ -29,18 +27,12 @@ export const FORM_FIELD_COLORS = formFieldColors(COLORS);
 // Cycling tones used for icon badges across list screens (fellowship,
 // prayer times, service times) — mirrors the same "different tones per
 // card" pattern used on the website, so cards don't all read identically.
-export const ICON_TONES: Array<{ bg: string; fg: string }> = [
-  { bg: COLORS.goldPale, fg: COLORS.goldDeep },
-  { bg: COLORS.sageSoft, fg: COLORS.sage },
-  { bg: "rgba(27,35,64,0.1)", fg: COLORS.indigo },
-  { bg: "#F3DFCF", fg: "#9C5B3C" },
-  { bg: "#E9D9EC", fg: "#7A4F87" },
-];
+export const ICON_TONES: Array<{ bg: string; fg: string }> = [];
 
-export function applyThemeColors(themeId: ThemeId) {
-  Object.assign(COLORS, THEMES[themeId].colors);
+export function applyThemeColors(theme: ThemeName) {
+  Object.assign(COLORS, THEMES[theme]);
   Object.assign(FORM_FIELD_COLORS, formFieldColors(COLORS));
-  isDarkTheme = themeId === "dark";
+  isDarkTheme = theme === "dark";
   ICON_TONES.splice(0, ICON_TONES.length,
     { bg: COLORS.goldPale, fg: COLORS.goldDeep },
     { bg: COLORS.sageSoft, fg: COLORS.sage },
@@ -49,3 +41,5 @@ export function applyThemeColors(themeId: ThemeId) {
     { bg: COLORS.goldSoft, fg: COLORS.sage }
   );
 }
+
+applyThemeColors(DEFAULT_THEME);
