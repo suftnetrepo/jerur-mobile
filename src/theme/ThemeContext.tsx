@@ -3,7 +3,7 @@ import { Appearance } from "react-native";
 import { useSettings } from "../hooks/useChurchData";
 import { useSelectedChurch } from "../church/SelectedChurchContext";
 import { applyThemeColors, COLORS } from "./colors";
-import { DEFAULT_THEME, resolveTheme, type AppColors, type ThemeName } from "./themes";
+import { DEFAULT_THEME, awaitingChurchTheme, resolveTheme, type AppColors, type ThemeName } from "./themes";
 import { loadThemePreference, saveThemePreference } from "./theme-storage";
 
 type ThemeContextValue = {
@@ -27,6 +27,8 @@ function applyTheme(theme: ThemeName) {
 
 applyTheme(DEFAULT_THEME);
 
+const THEME_WAIT_MS = 4000;
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { church, isLoading: churchLoading } = useSelectedChurch();
   const settings = useSettings();
@@ -35,7 +37,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [loadedChurchKey, setLoadedChurchKey] = useState("");
   const [appliedTheme, setAppliedTheme] = useState<ThemeName>(DEFAULT_THEME);
 
+  const [timedOut, setTimedOut] = useState(false);
+
   const theme = resolveTheme(preference, settings.data?.theme_id ?? church?.theme_id);
+
+  // A connection that never answers must not hold the splash screen.
+  useEffect(() => {
+    const timer = setTimeout(() => setTimedOut(true), THEME_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -69,7 +79,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // known, so the app never appears in one theme and switches to the other.
   const isLoading = churchLoading
     || Boolean(churchKey && loadedChurchKey !== churchKey)
-    || Boolean(churchKey && settings.isLoading);
+    || Boolean(churchKey && awaitingChurchTheme({ preference, settingsFetched: settings.isFetched, timedOut }));
 
   const value = useMemo<ThemeContextValue>(
     () => ({ colors: COLORS, theme: appliedTheme, isLoading, setTheme }),

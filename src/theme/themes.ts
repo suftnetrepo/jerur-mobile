@@ -81,6 +81,20 @@ export function resolveTheme(preference: ThemeName | null, churchTheme: unknown)
 }
 
 /**
+ * Whether startup should still hold the splash screen for the church's default
+ * theme. Only the first answer counts: react-query reports a retry after a
+ * failed fetch as loading again, and waiting on that kept an offline app on
+ * the splash screen for good.
+ */
+export function awaitingChurchTheme(state: {
+  preference: ThemeName | null;
+  settingsFetched: boolean;
+  timedOut: boolean;
+}): boolean {
+  return state.preference === null && !state.settingsFetched && !state.timedOut;
+}
+
+/**
  * A saved preference. Earlier versions offered more themes (classic, ocean,
  * forest, ...); any of those becomes Light.
  */
