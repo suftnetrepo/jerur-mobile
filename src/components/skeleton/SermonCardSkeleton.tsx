@@ -5,10 +5,10 @@ import { SHADOW_CARD } from "../../theme/shadows";
 import { CARD_H_PAD, CARD_RADIUS } from "../../theme/layout";
 
 /**
- * Matches LatestSermonCard's exact geometry (190px thumbnail, same
+ * Matches SermonCard's geometry (190px thumbnail, same
  * padding/radius) so Home doesn't jump when the real card swaps in. Home
- * renders this while useLatestSermon() is on its first fetch — see
- * app/(app)/index.tsx.
+ * renders this while useLatestSermons() is on its first fetch — see
+ * src/components/LatestMessages.tsx.
  */
 export function SermonCardSkeleton() {
   return (
@@ -20,6 +20,10 @@ export function SermonCardSkeleton() {
           <SkeletonText lines={2} lineHeight={16} lastLineWidth="75%" />
           <Skeleton width={130} height={12} borderRadius={4} />
           <Skeleton width={70} height={13} borderRadius={4} style={{ marginTop: 4 }} />
+          <Stack horizontal gap={10} marginTop={16}>
+            <Skeleton width={110} height={34} borderRadius={999} />
+            <Skeleton width={86} height={34} borderRadius={999} />
+          </Stack>
         </Stack>
       </Stack>
     </Stack>

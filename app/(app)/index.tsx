@@ -23,10 +23,10 @@ import {
 import { CurrentChurchHeader } from "../../src/components/CurrentChurchHeader";
 import { ChurchBanner } from "../../src/components/ChurchBanner";
 import { LiveSessionCard } from "../../src/components/LiveSessionCard";
-import { LatestSermonCard } from "../../src/components/LatestSermonCard";
+import { LatestMessages } from "../../src/components/LatestMessages";
 import { PropheticThemeCard } from "../../src/components/PropheticThemeCard";
 import { ArticlesSection } from "../../src/components/ArticlesSection";
-import { HomeSkeletonPills, HomeSkeletonHero, SermonCardSkeleton } from "../../src/components/skeleton";
+import { HomeSkeletonPills, HomeSkeletonHero } from "../../src/components/skeleton";
 import { useFadeUp } from "../../src/hooks/useFadeUp";
 import { useSelectedChurch } from "../../src/church/SelectedChurchContext";
 import { useMemberSession } from "../../src/member/MemberSessionContext";
@@ -34,7 +34,7 @@ import {
   useSettings,
   useRegularServices,
   usePrayerTimes,
-  useLatestSermon,
+  useLatestSermons,
   useLatestArticles,
 } from "../../src/hooks/useChurchData";
 import { useFeatureFlags } from "../../src/hooks/useFeatureFlags";
@@ -53,7 +53,7 @@ export default function HomeScreen() {
   const { data: settings, isLoading: settingsLoading } = useSettings();
   const { data: services } = useRegularServices();
   const { data: prayerTimes } = usePrayerTimes();
-  const { data: latestSermon, isLoading: sermonLoading } = useLatestSermon();
+  const { data: latestSermons, isLoading: sermonsLoading } = useLatestSermons();
   const { data: latestArticles, isLoading: articlesLoading } =
     useLatestArticles();
   const { features, hasFeature } = useFeatureFlags();
@@ -127,20 +127,18 @@ export default function HomeScreen() {
       ? attendanceReminder
       : localAttendanceReminder;
 
-  // "Latest Message"/"More Article" header rows are just a label above
-  // each section — nothing to separate while that section itself has
-  // nothing to show. Kept visible through the loading state (paired with
-  // that section's own skeleton) and hidden only once loading has
-  // finished with genuinely nothing found.
-  const hasLatestMessage = sermonLoading || Boolean(latestSermon);
+  // The "More Article" header row is just a label above its section —
+  // nothing to separate while that section itself has nothing to show.
+  // Kept visible through the loading state (paired with the section's own
+  // skeleton) and hidden only once loading has finished with nothing found.
   const hasMoreArticles = articlesLoading || Boolean(latestArticles?.length);
 
   // Pull-to-refresh — invalidates the exact React Query cache entries this
   // screen already reads from (useSettings' "settings" key backs the
   // banner/notification/pastor/contact/feature-flags — they're all read
   // off the one GET /church/get response — plus useRegularServices'
-  // "regular-services" key for the "This week" list, useLatestSermon's
-  // "latest-sermon" key, and useLatestArticles' "latest-articles" key).
+  // "regular-services" key for the "This week" list, useLatestSermons'
+  // "latest-sermons" key, and useLatestArticles' "latest-articles" key).
   // No fetcher is ever called directly and no new query key is introduced:
   // invalidateQueries just marks these stale and lets react-query re-run
   // the same queryFn each hook already uses, then the UI updates from
@@ -153,7 +151,7 @@ export default function HomeScreen() {
         queryClient.invalidateQueries({ queryKey: ["settings"] }),
         queryClient.invalidateQueries({ queryKey: ["regular-services"] }),
         queryClient.invalidateQueries({ queryKey: ["prayer-times"] }),
-        queryClient.invalidateQueries({ queryKey: ["latest-sermon"] }),
+        queryClient.invalidateQueries({ queryKey: ["latest-sermons"] }),
         queryClient.invalidateQueries({ queryKey: ["latest-articles"] }),
         queryClient.invalidateQueries({ queryKey: ["attendance-reminder"] }),
       ]);
@@ -225,21 +223,12 @@ export default function HomeScreen() {
         }
       >
         <Animated.View style={headerAnim}>
-          <Stack paddingHorizontal={H_PAD} marginTop={10} marginBottom={18}>
-            <Text variant="title" fontSize={26} fontWeight="800" color={COLORS.ink}>
-              {church?.name ?? "Your church"}
-            </Text>
-            <Text fontSize={13} color={COLORS.inkSoft}>
-              Welcome — glad you're here.
-            </Text>
-          </Stack>
-
           {/* Quick actions — horizontal pill row, one per enabled feature.
               Pill-shaped skeletons while settings is on its first fetch
               (features derives from it); nothing at all once loaded if a
               church genuinely has zero enabled features. */}
           {quickActions.length > 0 ? (
-            <Stack marginBottom={20}>
+            <Stack marginTop={12} marginBottom={20}>
               <PillActionRow actions={quickActions} />
             </Stack>
           ) : settingsLoading ? (
@@ -269,33 +258,11 @@ export default function HomeScreen() {
               for its own hasFeature/content visibility checks. */}
           {!settingsLoading && <PropheticThemeCard settings={settings} />}
 
-          {hasLatestMessage && (
-            <Stack
-              horizontal
-              alignItems="center"
-              justifyContent="space-between"
-              paddingHorizontal={32}
-              marginVertical={16}
-            >
-              <Stack>
-                <Text variant="subtitle" fontWeight="400" color={COLORS.inkSoftest}>
-                  Latest Message
-                </Text>
-              </Stack>
-            </Stack>
-          )}
-
-          {/* Latest Sermon — one card only, never a list. Fully
-              self-contained: hides itself for hasFeature("sermons")=false,
-              no published sermon, or no valid YouTube URL. Skeletons only
-              on the true first fetch (sermonLoading + nothing cached yet)
-              — LatestSermonCard already collapses to nothing once loaded
-              if there's genuinely no sermon to show. */}
-          {sermonLoading && !latestSermon ? (
-            <SermonCardSkeleton />
-          ) : (
-            <LatestSermonCard sermon={latestSermon} />
-          )}
+          <LatestMessages
+            sermons={latestSermons}
+            isLoading={sermonsLoading}
+            churchName={church?.name}
+          />
 
           {hasMoreArticles && (
             <Stack

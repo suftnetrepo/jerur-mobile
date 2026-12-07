@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import { LATEST_SERMON_COUNT, readTranscript, type Transcript, toLatestSermons } from "../sermons/sermons";
 import type { ChurchSettings, RegularService, FellowshipGroup, ChurchEvent, LatestSermon, Article, ArticleDetail } from "./types";
 
 // These paths match Jerur's actual route handlers directly (church/get,
@@ -35,13 +36,24 @@ export async function getEvents(): Promise<ChurchEvent[]> {
 }
 
 // Public per-church-key endpoint (jerur-next app/api/sermon/get/route.js),
-// distinct from the admin's staff-session-gated /sermon route — returns
-// the single most recent PUBLISHED sermon, already trimmed to what the
-// Home screen's "Latest Sermon" card needs. `data` is null when the
-// church has no published sermon at all.
-export async function getLatestSermon(): Promise<LatestSermon | null> {
-  const { data } = await apiClient.get<{ data: LatestSermon | null }>("/sermon/get");
-  return data?.data ?? null;
+// distinct from the admin's staff-session-gated /sermon route — published
+// sermons only. One request returns the whole Home row.
+export async function getLatestSermons(): Promise<LatestSermon[]> {
+  const { data } = await apiClient.get<{ data: LatestSermon[] | LatestSermon | null }>("/sermon/get", {
+    params: { limit: LATEST_SERMON_COUNT },
+  });
+  return toLatestSermons(data?.data);
+}
+
+// Asked for only when a transcript is opened; the list never carries it.
+// The first request for a video makes the backend fetch from YouTube, so it
+// gets longer than usual.
+export async function getSermonTranscript(id: string): Promise<Transcript> {
+  const { data } = await apiClient.get<{ data: unknown }>("/sermon/get", {
+    params: { action: "transcript", id },
+    timeout: 35_000,
+  });
+  return readTranscript(id, data?.data);
 }
 
 // Same public per-church-key endpoint the admin's article list/reader will

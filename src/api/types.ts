@@ -289,7 +289,7 @@ export type ChurchEvent = {
 // Home card doesn't. `thumbnail` is the backend's already-derived
 // maxresdefault URL (see jerur-next utils/youtube.js); src/lib/youtube.ts
 // mirrors the same derivation client-side only for the hqdefault
-// *fallback* — see LatestSermonCard.
+// *fallback* — see SermonCard.
 export type LatestSermon = {
   id: string;
   title: string;

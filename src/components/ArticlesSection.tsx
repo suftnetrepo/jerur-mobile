@@ -16,7 +16,7 @@ import type { Article } from "../api/types";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const GAP = 16;
-// Exactly matches LatestSermonCard's effective width — that card never
+// Exactly matches SermonCard's effective width — that card never
 // declares a width of its own, it just fills whatever's left after its
 // own paddingHorizontal={CARD_H_PAD} Stack. Deriving it the same way here
 // (SCREEN_WIDTH minus the same padding on both sides, from the same
@@ -54,7 +54,7 @@ function formatDate(value: string | null): string | null {
  * articles (see useLatestArticles/getLatestArticles), horizontally
  * scrolling like an App Store card row. Fully self-contained, same
  * "own your outer spacing, return null for zero footprint" pattern as
- * LatestSermonCard/ChurchBanner/NotificationCard: hides completely
+ * SermonCard/ChurchBanner/NotificationCard: hides completely
  * (no title, no empty strip) when the "articles" feature is off or there
  * are no published articles — Home just hands over whatever
  * useLatestArticles() already returned (no fetching in here).

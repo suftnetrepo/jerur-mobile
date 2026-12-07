@@ -21,7 +21,7 @@ import type { ChurchSettings } from "../api/types";
  * visibility decision — collapsing to literally nothing (not even a
  * wrapper) for hasFeature("prophetic-theme")=false, or when the church
  * hasn't set a prophetic focus for any month yet (all three of
- * month/verse/description empty) — same reasoning as LatestSermonCard.
+ * month/verse/description empty) — same reasoning as SermonCard.
  */
 export function PropheticThemeCard({
   settings,
