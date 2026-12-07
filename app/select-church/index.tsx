@@ -74,7 +74,11 @@ export default function SelectChurchScreen() {
     setError(null);
     const timeout = setTimeout(async () => {
       try {
-        setResults(await searchChurchesByQuery(q));
+        const found = await searchChurchesByQuery(q);
+        setResults(found);
+        if (found.length === 0) {
+          setError("No churches match that search. Try a name, city or postcode.");
+        }
       } catch (err) {
         setError(apiErrorMessage(err, "Couldn't search churches right now."));
       } finally {
@@ -93,13 +97,15 @@ export default function SelectChurchScreen() {
         setError("Location permission is needed to find churches near you.");
         return;
       }
-      setResults(
-        await searchChurchesByRadius(
-          coords.latitude,
-          coords.longitude,
-          DEFAULT_RADIUS_KM,
-        ),
+      const nearby = await searchChurchesByRadius(
+        coords.latitude,
+        coords.longitude,
+        DEFAULT_RADIUS_KM,
       );
+      setResults(nearby);
+      if (nearby.length === 0) {
+        setError("No churches found near you. Search by name, city or postcode instead.");
+      }
     } catch (err) {
       setError(
         apiErrorMessage(err, "Couldn't find churches near you right now."),
