@@ -4,7 +4,7 @@
  * sends a `thumbnail` (maxresdefault) for the latest sermon (see
  * GET /sermon/get), so this file's main job on the mobile side is the
  * *fallback* thumbnail: maxresdefault.jpg doesn't exist for every video
- * (mainly older/lower-resolution uploads), so LatestSermonCard swaps to
+ * (mainly older/lower-resolution uploads), so SermonCard swaps to
  * hqdefault.jpg on an <Image onError> rather than the backend trying to
  * guess which one exists ahead of time.
  *

@@ -19,7 +19,7 @@ const PILL_WIDTHS = [92, 110, 84, 100, 76];
  */
 export function HomeSkeletonPills() {
   return (
-    <Stack horizontal gap={10} paddingHorizontal={H_PAD} marginBottom={20}>
+    <Stack horizontal gap={10} paddingHorizontal={H_PAD} marginTop={12} marginBottom={20}>
       {PILL_WIDTHS.map((w, i) => (
         <Skeleton key={i} width={w} height={42} borderRadius={999} color={COLORS.paperAlt} />
       ))}

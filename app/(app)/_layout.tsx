@@ -9,6 +9,7 @@ export default function AppLayout() {
       <Stack.Screen name="fellowship" />
       <Stack.Screen name="events/index" />
       <Stack.Screen name="article/[id]" />
+      <Stack.Screen name="sermon/[id]/transcript" />
       <Stack.Screen name="more" />
       <Stack.Screen name="appearance" />
       <Stack.Screen name="account" />

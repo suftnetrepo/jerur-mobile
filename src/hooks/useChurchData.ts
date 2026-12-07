@@ -50,15 +50,24 @@ export function useEvents() {
   return useQuery({ queryKey: ["events"], queryFn: churchApi.getEvents, enabled });
 }
 
-export function useLatestSermon() {
+export function useLatestSermons() {
   const enabled = useChurchQueryEnabled();
-  return useQuery({ queryKey: ["latest-sermon"], queryFn: churchApi.getLatestSermon, enabled });
+  return useQuery({ queryKey: ["latest-sermons"], queryFn: churchApi.getLatestSermons, enabled });
+}
+
+export function useSermonTranscript(id: string | undefined) {
+  const churchEnabled = useChurchQueryEnabled();
+  return useQuery({
+    queryKey: ["sermon-transcript", id],
+    queryFn: () => churchApi.getSermonTranscript(id as string),
+    enabled: churchEnabled && !!id,
+  });
 }
 
 // Home screen's "Christian Articles" strip - always the 4 most recent
 // published articles, newest first (server-side sort/filter, see
 // getLatestArticles). Its own query key ("latest-articles") so it
-// participates in Home's pull-to-refresh the same way "latest-sermon" does.
+// participates in Home's pull-to-refresh the same way "latest-sermons" does.
 export function useLatestArticles() {
   const enabled = useChurchQueryEnabled();
   return useQuery({ queryKey: ["latest-articles"], queryFn: () => churchApi.getLatestArticles(4), enabled });
