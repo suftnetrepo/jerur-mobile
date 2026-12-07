@@ -16,7 +16,6 @@ import { FormSubmitButton } from "../../../src/components/FormSubmitButton";
 import { EventsSkeleton } from "../../../src/components/skeleton";
 import { useEvents } from "../../../src/hooks/useChurchData";
 import { useEventRegistration } from "../../../src/hooks/useSubmissions";
-import { apiErrorMessage } from "../../../src/api/client";
 import { COLORS, isDarkTheme } from "../../../src/theme/colors";
 import { SHADOW_CARD } from "../../../src/theme/shadows";
 import type { ChurchEvent } from "../../../src/api/types";
@@ -282,8 +281,9 @@ function EventRegisterPopup({
     try {
       await mutateAsync({ eventId: event._id ?? "", ...form });
       setSuccess(true);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Registration failed. Please try again."));
+    } catch {
+      // The server's own text ("Error adding event register") is not for members.
+      setError("We couldn't complete your registration. Please check your connection and try again.");
     }
   }
 
