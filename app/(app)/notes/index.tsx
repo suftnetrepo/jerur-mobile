@@ -5,7 +5,6 @@ import { router, useFocusEffect } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledTextInput,
   StyledButton,
   Stack,
   Loader,
@@ -15,9 +14,10 @@ import { FeatureGate } from "../../../src/components/FeatureGate";
 import { NoteCard } from "../../../src/components/NoteCard";
 import { getNotes } from "../../../src/notes/notes-repository";
 import { searchNotes } from "../../../src/notes/notes-search";
-import { COLORS, FORM_FIELD_COLORS, ICON_TONES, isDarkTheme } from "../../../src/theme/colors";
+import { COLORS, ICON_TONES, isDarkTheme } from "../../../src/theme/colors";
 import { SHADOW_SOFT } from "../../../src/theme/shadows";
 import type { Note } from "../../../src/notes/types";
+import { FormInput, KeyboardAwareView } from "../../../src/components/forms";
 
 export default function NotesScreen() {
   return (
@@ -103,8 +103,7 @@ function NotesScreenContent() {
           paddingHorizontal={4}
           style={SHADOW_SOFT}
         >
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             variant="filled"
             placeholder="Search your notes..."
             leftIcon={<Icon name="search" size={15} color={COLORS.inkSoft} />}
@@ -165,193 +164,196 @@ function NotesScreenContent() {
           <Loader color={COLORS.indigo} />
         </Stack>
       ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item, index }) => (
-            <NoteCard
-              note={item}
-              accentColor={ICON_TONES[index % ICON_TONES.length].fg}
-              onPress={() => router.push(`/notes/${item.id}` as any)}
-            />
-          )}
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingTop: 4,
-            paddingBottom: 42,
-            gap: 12,
-            flexGrow: 1,
-          }}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            notes.length === 0 ? (
-              <Stack
-                flex={1}
-                alignItems="center"
-                justifyContent="center"
-                paddingVertical={42}
-                paddingHorizontal={30}
-              >
+        <KeyboardAwareView>
+          <FlatList
+            keyboardShouldPersistTaps="handled"
+            data={filtered}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item, index }) => (
+              <NoteCard
+                note={item}
+                accentColor={ICON_TONES[index % ICON_TONES.length].fg}
+                onPress={() => router.push(`/notes/${item.id}` as any)}
+              />
+            )}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingTop: 4,
+              paddingBottom: 42,
+              gap: 12,
+              flexGrow: 1,
+            }}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              notes.length === 0 ? (
                 <Stack
-                  width={132}
-                  height={132}
-                  borderRadius={66}
-                  backgroundColor={COLORS.goldPale}
+                  flex={1}
                   alignItems="center"
                   justifyContent="center"
-                  marginBottom={22}
+                  paddingVertical={42}
+                  paddingHorizontal={30}
                 >
                   <Stack
-                    width={88}
-                    height={88}
-                    borderRadius={44}
-                    backgroundColor={COLORS.white}
+                    width={132}
+                    height={132}
+                    borderRadius={66}
+                    backgroundColor={COLORS.goldPale}
                     alignItems="center"
                     justifyContent="center"
-                    style={SHADOW_SOFT}
+                    marginBottom={22}
                   >
-                    <Icon name="book-open" size={32} color={COLORS.goldDeep} />
-                  </Stack>
-
-                  <Icon
-                    name="star"
-                    size={12}
-                    color={COLORS.gold}
-                    style={{ position: "absolute", top: 10, right: 18 }}
-                  />
-                  <Icon
-                    name="star"
-                    size={8}
-                    color={COLORS.goldDeep}
-                    style={{ position: "absolute", bottom: 18, left: 13 }}
-                  />
-                </Stack>
-
-                <Text
-                  variant="title"
-                  fontSize={18}
-                  fontWeight="800"
-                  color={COLORS.ink}
-                  style={{ marginBottom: 7 }}
-                >
-                  Your notes start here
-                </Text>
-
-                <Text
-                  fontSize={13}
-                  color={COLORS.inkSoft}
-                  style={{
-                    textAlign: "center",
-                    lineHeight: 20,
-                    marginBottom: 20,
-                    maxWidth: 280,
-                  }}
-                >
-                  Capture what God is speaking to you as you read, study and
-                  reflect on His Word.
-                </Text>
-
-                <Stack horizontal alignItems="center" gap={7}>
-                  <StyledButton
-                    backgroundColor={COLORS.gold}
-                    compact
-                    justifyContent="center"
-                    alignItems="center"
-                    onPress={() => router.push("/notes/new" as any)}
-                  >
-                    <Stack horizontal alignItems="center" gap={7}>
-                      <Icon name="plus" size={14} color={COLORS.onPrimary} />
-                      <Text
-                        variant="button"
-                        fontSize={13}
-                        fontWeight="800"
-                        color={COLORS.ink}
-                      >
-                        Create your first note
-                      </Text>
-                    </Stack>
-                  </StyledButton>
-                </Stack>
-
-                <Stack
-                  horizontal
-                  alignItems="flex-start"
-                  gap={10}
-                  backgroundColor={COLORS.goldPale}
-                  borderRadius={18}
-                  padding={15}
-                  marginTop={24}
-                >
-                  <Stack flex={1} vertical gap={2}>
                     <Stack
-                      horizontal
+                      width={88}
+                      height={88}
+                      borderRadius={44}
+                      backgroundColor={COLORS.white}
                       alignItems="center"
-                      justifyContent="flex-start"
-                      gap={5}
+                      justifyContent="center"
+                      style={SHADOW_SOFT}
                     >
-                      <Icon name="bookmark" size={16} color={COLORS.goldDeep} />
-                      <Text
-                        variant="label"
-                        fontSize={12}
-                        fontWeight="800"
-                        color={COLORS.goldDeep}
-                        style={{ marginBottom: 3 }}
-                      >
-                        Make one your Bible Note
-                      </Text>
+                      <Icon name="book-open" size={32} color={COLORS.goldDeep} />
                     </Stack>
 
-                    <Text
-                      fontSize={11.5}
+                    <Icon
+                      name="star"
+                      size={12}
+                      color={COLORS.gold}
+                      style={{ position: "absolute", top: 10, right: 18 }}
+                    />
+                    <Icon
+                      name="star"
+                      size={8}
                       color={COLORS.goldDeep}
-                      style={{ opacity: 0.82, lineHeight: 17 }}
-                      textAlign="left"
+                      style={{ position: "absolute", bottom: 18, left: 13 }}
+                    />
+                  </Stack>
+
+                  <Text
+                    variant="title"
+                    fontSize={18}
+                    fontWeight="800"
+                    color={COLORS.ink}
+                    style={{ marginBottom: 7 }}
+                  >
+                    Your notes start here
+                  </Text>
+
+                  <Text
+                    fontSize={13}
+                    color={COLORS.inkSoft}
+                    style={{
+                      textAlign: "center",
+                      lineHeight: 20,
+                      marginBottom: 20,
+                      maxWidth: 280,
+                    }}
+                  >
+                    Capture what God is speaking to you as you read, study and
+                    reflect on His Word.
+                  </Text>
+
+                  <Stack horizontal alignItems="center" gap={7}>
+                    <StyledButton
+                      backgroundColor={COLORS.gold}
+                      compact
+                      justifyContent="center"
+                      alignItems="center"
+                      onPress={() => router.push("/notes/new" as any)}
                     >
-                      Save verses from the Bible directly into one dedicated
-                      note.
-                    </Text>
+                      <Stack horizontal alignItems="center" gap={7}>
+                        <Icon name="plus" size={14} color={COLORS.onPrimary} />
+                        <Text
+                          variant="button"
+                          fontSize={13}
+                          fontWeight="800"
+                          color={COLORS.ink}
+                        >
+                          Create your first note
+                        </Text>
+                      </Stack>
+                    </StyledButton>
+                  </Stack>
+
+                  <Stack
+                    horizontal
+                    alignItems="flex-start"
+                    gap={10}
+                    backgroundColor={COLORS.goldPale}
+                    borderRadius={18}
+                    padding={15}
+                    marginTop={24}
+                  >
+                    <Stack flex={1} vertical gap={2}>
+                      <Stack
+                        horizontal
+                        alignItems="center"
+                        justifyContent="flex-start"
+                        gap={5}
+                      >
+                        <Icon name="bookmark" size={16} color={COLORS.goldDeep} />
+                        <Text
+                          variant="label"
+                          fontSize={12}
+                          fontWeight="800"
+                          color={COLORS.goldDeep}
+                          style={{ marginBottom: 3 }}
+                        >
+                          Make one your Bible Note
+                        </Text>
+                      </Stack>
+
+                      <Text
+                        fontSize={11.5}
+                        color={COLORS.goldDeep}
+                        style={{ opacity: 0.82, lineHeight: 17 }}
+                        textAlign="left"
+                      >
+                        Save verses from the Bible directly into one dedicated
+                        note.
+                      </Text>
+                    </Stack>
                   </Stack>
                 </Stack>
-              </Stack>
-            ) : (
-              <Stack
-                flex={1}
-                alignItems="center"
-                justifyContent="center"
-                paddingVertical={56}
-                paddingHorizontal={32}
-              >
+              ) : (
                 <Stack
-                  width={54}
-                  height={54}
-                  borderRadius={27}
-                  backgroundColor={COLORS.paperAlt}
+                  flex={1}
                   alignItems="center"
                   justifyContent="center"
-                  marginBottom={12}
+                  paddingVertical={56}
+                  paddingHorizontal={32}
                 >
-                  <Icon name="search" size={21} color={COLORS.inkSoft} />
+                  <Stack
+                    width={54}
+                    height={54}
+                    borderRadius={27}
+                    backgroundColor={COLORS.paperAlt}
+                    alignItems="center"
+                    justifyContent="center"
+                    marginBottom={12}
+                  >
+                    <Icon name="search" size={21} color={COLORS.inkSoft} />
+                  </Stack>
+                  <Text
+                    variant="subtitle"
+                    fontSize={15}
+                    fontWeight="800"
+                    color={COLORS.ink}
+                    style={{ marginBottom: 5 }}
+                  >
+                    No matching notes
+                  </Text>
+                  <Text
+                    fontSize={12.5}
+                    color={COLORS.inkSoft}
+                    style={{ textAlign: "center" }}
+                  >
+                    Try a different title, verse or keyword.
+                  </Text>
                 </Stack>
-                <Text
-                  variant="subtitle"
-                  fontSize={15}
-                  fontWeight="800"
-                  color={COLORS.ink}
-                  style={{ marginBottom: 5 }}
-                >
-                  No matching notes
-                </Text>
-                <Text
-                  fontSize={12.5}
-                  color={COLORS.inkSoft}
-                  style={{ textAlign: "center" }}
-                >
-                  Try a different title, verse or keyword.
-                </Text>
-              </Stack>
-            )
-          }
-        />
+              )
+            }
+          />
+        </KeyboardAwareView>
       )}
     </StyledPage>
   );

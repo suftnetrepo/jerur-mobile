@@ -1,6 +1,6 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, Share } from "react-native";
+import { Platform, Share } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
@@ -21,6 +21,7 @@ import { formatNoteDateTime, getDisplayTitle } from "../../../src/notes/display"
 import { formatNoteShareText } from "../../../src/notes/share-text";
 import { COLORS , isDarkTheme } from "../../../src/theme/colors";
 import type { Note } from "../../../src/notes/types";
+import { KeyboardAwareView } from "../../../src/components/forms";
 
 export default function NoteDetailScreen() {
   return (
@@ -206,11 +207,7 @@ function NoteDetailScreenContent() {
         </Stack>
       </Stack>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={12}
-      >
+      <KeyboardAwareView>
         <Stack flex={1} paddingHorizontal={24} paddingBottom={20}>
           <NoteFormFields
             title={title}
@@ -220,7 +217,7 @@ function NoteDetailScreenContent() {
             onContentCommit={handleContentCommit}
           />
         </Stack>
-      </KeyboardAvoidingView>
+      </KeyboardAwareView>
     </StyledPage>
   );
 }

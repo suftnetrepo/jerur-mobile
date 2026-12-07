@@ -6,7 +6,6 @@ import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledScrollView,
-  StyledTextInput,
   StyledButton,
   Stack,
 } from "fluent-styles";
@@ -20,7 +19,8 @@ import { getBooks } from "../../../src/bible/bible-books";
 import { ensureBibleVersionLoaded } from "../../../src/bible/version-preference";
 import type { BibleBook } from "../../../src/bible/types";
 import { useBookListFontSize } from "../../../src/bible/use-book-list-font-size";
-import { COLORS, FORM_FIELD_COLORS, ICON_TONES, isDarkTheme } from "../../../src/theme/colors";
+import { COLORS, ICON_TONES, isDarkTheme } from "../../../src/theme/colors";
+import { FormInput, KeyboardAwareView } from "../../../src/components/forms";
 
 export default function BibleScreen() {
   return (
@@ -139,8 +139,7 @@ function BibleScreenContent() {
       />
 
       <Stack paddingHorizontal={24} marginTop={16} paddingBottom={16}>
-        <StyledTextInput
-          colors={FORM_FIELD_COLORS}
+        <FormInput
           variant="outline"
           placeholder="Search books..."
           leftIcon={<Icon name="search" size={15} color={COLORS.inkSoft} />}
@@ -186,27 +185,29 @@ function BibleScreenContent() {
         </StyledScrollView>
       </Stack>
 
-      <FlatList
-        ref={listRef}
-        data={rows}
-        keyExtractor={(row) => row.key}
-        renderItem={renderRow}
-        initialNumToRender={10}
-        maxToRenderPerBatch={12}
-        windowSize={9}
-        removeClippedSubviews={Platform.OS === "android"}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
-        ListEmptyComponent={
-          <Text
-            fontSize={14}
-            color={COLORS.inkSoft}
-            style={{ textAlign: "center", paddingVertical: 32 }}
-          >
-            No books match "{query}".
-          </Text>
-        }
-      />
+      <KeyboardAwareView>
+        <FlatList
+          ref={listRef}
+          data={rows}
+          keyExtractor={(row) => row.key}
+          renderItem={renderRow}
+          initialNumToRender={10}
+          maxToRenderPerBatch={12}
+          windowSize={9}
+          removeClippedSubviews={Platform.OS === "android"}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
+          ListEmptyComponent={
+            <Text
+              fontSize={14}
+              color={COLORS.inkSoft}
+              style={{ textAlign: "center", paddingVertical: 32 }}
+            >
+              No books match "{query}".
+            </Text>
+          }
+        />
+      </KeyboardAwareView>
 
       <ReaderFontSizePopup
         visible={fontSizePopupVisible}

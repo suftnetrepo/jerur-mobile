@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledScrollView,
   StyledCard,
   StyledForm,
   Stack,
@@ -14,8 +13,9 @@ import { FormSubmitButton } from "../../src/components/FormSubmitButton";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { openChurchEmailDraft } from "../../src/lib/church-email";
 import { Platform } from "react-native";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
+import { COLORS, isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD } from "../../src/theme/shadows";
+import { FormInput, FormScrollView, FormMessage } from "../../src/components/forms";
 
 const FEATURED = {
   quote:
@@ -81,7 +81,7 @@ function TestimoniesScreenContent() {
     <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="Testimonies" />
 
-      <StyledScrollView
+      <FormScrollView
         contentContainerStyle={{
           paddingHorizontal: 24,
           paddingTop: 10,
@@ -196,72 +196,23 @@ function TestimoniesScreenContent() {
           </Stack>
         </Stack>
 
-        {success && (
-          <Stack
-            horizontal
-            alignItems="flex-start"
-            gap={10}
-            backgroundColor={COLORS.sageSoft}
-            borderRadius={14}
-            padding={14}
-            marginBottom={18}
-          >
-            <Icon name="check-circle" size={18} color={COLORS.sage} />
-            <Text
-              flex={1}
-              variant="label"
-              fontSize={13.5}
-              color={COLORS.sage}
-              style={{ lineHeight: 19 }}
-            >
-              Your email draft is ready. Review it and tap send in your email app.
-            </Text>
-          </Stack>
-        )}
 
-        {error && (
-          <Stack
-            horizontal
-            alignItems="flex-start"
-            gap={10}
-            backgroundColor={COLORS.errorLight}
-            borderRadius={14}
-            padding={14}
-            marginBottom={18}
-          >
-            <Icon name="alert-circle" size={18} color={COLORS.error} />
-            <Text
-              flex={1}
-              variant="label"
-              fontSize={13.5}
-              color={COLORS.error}
-              style={{ lineHeight: 19 }}
-            >
-              {error}
-            </Text>
-          </Stack>
-        )}
 
         <StyledForm gap={18} avoidKeyboard={false}>
-          <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+          <FormInput
               label="First name"
               placeholder="First name"
               value={form.first_name}
               onChangeText={(v) => setForm((f) => ({ ...f, first_name: v }))}
-              
             />
-            <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               label="Last name"
               placeholder="Last name"
               value={form.last_name}
               onChangeText={(v) => setForm((f) => ({ ...f, last_name: v }))}
-        
             />
 
-          <StyledForm.Input
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             label="Email"
             placeholder="Enter your email address"
             keyboardType="email-address"
@@ -271,12 +222,11 @@ function TestimoniesScreenContent() {
           />
 
           <Stack>
-            <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               label="Your testimony"
               placeholder="Tell us what God has done…"
               multiline
-              style={{ minHeight: 150 }}
+              minHeight={150}
               value={form.message}
               onChangeText={(v) =>
                 setForm((f) => ({ ...f, message: v.slice(0, 1500) }))
@@ -291,6 +241,10 @@ function TestimoniesScreenContent() {
             </Text>
           </Stack>
 
+          {success && (
+            <FormMessage tone="success">Your email draft is ready. Review it and tap send in your email app.</FormMessage>
+          )}
+          {error && <FormMessage tone="error">{error}</FormMessage>}
           <StyledForm.Actions>
             <FormSubmitButton
               label="Share testimony"
@@ -318,7 +272,7 @@ function TestimoniesScreenContent() {
             Your testimony is safe and will be reviewed before sharing.
           </Text>
         </Stack>
-      </StyledScrollView>
+      </FormScrollView>
     </StyledPage>
   );
 }

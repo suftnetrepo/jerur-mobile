@@ -5,7 +5,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledScrollView,
   StyledForm,
   StyledButton,
   StyledPressable,
@@ -24,10 +23,11 @@ import {
   isServiceDay,
 } from "../../src/lib/service-days";
 import { SHADOW_SOFT } from "../../src/theme/shadows";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
+import { COLORS, isDarkTheme } from "../../src/theme/colors";
 import type { AttendanceStatus } from "../../src/api/types";
 import { AppBackHeader } from "@/src/components/AppBackHeader";
 import type { HouseholdAttendance } from "../../src/api/attendance";
+import { FormInput, FormScrollView } from "../../src/components/forms";
 
 // Primary selection accent — matches the mock's bright indigo/violet.
 const ACCENT = "#5B6CF9";
@@ -353,7 +353,7 @@ function CheckInScreenContent() {
   return (
     <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="Attendance" />
-      <StyledScrollView
+      <FormScrollView
         contentContainerStyle={{
           padding: SCREEN_PAD,
           paddingTop: 10,
@@ -589,15 +589,14 @@ function CheckInScreenContent() {
 
         <Stack marginTop={26}>
           <StyledForm gap={16} avoidKeyboard={false}>
-            <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               label="Anything you'd like to share? (optional)"
               helperText="Add a prayer request or note for the pastoral team."
               placeholder="A prayer need, a note for the pastoral team…"
               multiline
               showCounter
               maxLength={300}
-              style={{ minHeight: 100 }}
+              minHeight={100}
               value={message}
               onChangeText={setMessage}
             />
@@ -630,7 +629,7 @@ function CheckInScreenContent() {
             team.
           </Text>
         </Stack>
-      </StyledScrollView>
+      </FormScrollView>
     </StyledPage>
   );
 }

@@ -6,7 +6,6 @@ import {
   StyledPage,
   StyledForm,
   StyledShape,
-  StyledTextInput,
   StyledPressable,
   StyledChip,
   Popup,
@@ -27,8 +26,9 @@ import { ChurchResultsSkeleton } from "../../src/components/skeleton";
 import { useFadeUp } from "../../src/hooks/useFadeUp";
 import { useDenominations } from "../../src/hooks/useDenominations";
 import { SHADOW_SOFT, SHADOW_CARD, shadowCta } from "../../src/theme/shadows";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
+import { COLORS, isDarkTheme } from "../../src/theme/colors";
 import type { ChurchSearchResult } from "../../src/api/types";
+import { FormInput, FormScrollView } from "../../src/components/forms";
 
 const DEFAULT_RADIUS_KM = 50;
 const ALL_DENOMINATIONS = "all";
@@ -122,8 +122,7 @@ export default function SelectChurchScreen() {
           why a longer results list just overflowed off-screen with no way
           to scroll to it. Wrapped the whole body in a single ScrollView,
           same pattern used on every other screen in this app. */}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
+      <FormScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         <Stack paddingHorizontal={20} paddingTop={20}>
@@ -151,9 +150,8 @@ export default function SelectChurchScreen() {
 
             <Stack marginHorizontal={8} horizontal alignItems="center" gap={10}>
               <StyledForm flex={1} gap={8} avoidKeyboard={false}>
-                <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
-                  leftIcon={<Icon e="🔍" />}
+                <FormInput
+                  leftIcon={<Icon name="search" size={15} color={COLORS.inkSoft} />}
                   placeholder="Church, city or postcode"
                   value={query}
                   onChangeText={setQuery}
@@ -345,7 +343,7 @@ export default function SelectChurchScreen() {
             </Stack>
           </Animated.View>
         </Stack>
-      </ScrollView>
+      </FormScrollView>
 
       <Popup
         visible={filterOpen}

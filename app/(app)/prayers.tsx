@@ -1,6 +1,6 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useState } from "react";
-import { StyledPage, StyledScrollView, StyledForm, Stack } from "fluent-styles";
+import { StyledPage, StyledForm, Stack } from "fluent-styles";
 import { Text } from "../../src/components/text";
 import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { FeatureGate } from "../../src/components/FeatureGate";
@@ -13,8 +13,9 @@ import { useSettings } from "../../src/hooks/useChurchData";
 import { usePrayerReminders } from "../../src/notifications/use-prayer-reminders";
 import { openChurchEmailDraft } from "../../src/lib/church-email";
 import { Platform } from "react-native";
-import { COLORS, FORM_FIELD_COLORS, ICON_TONES, isDarkTheme } from "../../src/theme/colors";
+import { COLORS, ICON_TONES, isDarkTheme } from "../../src/theme/colors";
 import { router } from "expo-router";
+import { FormInput, FormScrollView, FormMessage } from "../../src/components/forms";
 
 export default function PrayersScreen() {
   return (
@@ -89,7 +90,7 @@ function PrayersScreenContent() {
         backgroundColor={COLORS.paper}
       />
 
-      <StyledScrollView
+      <FormScrollView
         contentContainerStyle={{ padding: 24, paddingBottom: 28 }}
       >
         <Stack
@@ -177,51 +178,21 @@ function PrayersScreenContent() {
           </Text>
         </Stack>
 
-        {success && (
-          <Stack
-            backgroundColor={COLORS.sageSoft}
-            borderRadius={8}
-            padding={14}
-            marginBottom={16}
-          >
-            <Text variant="label" fontSize={13.5} color={COLORS.sage}>
-              Your email draft is ready. Review it and tap send in your email
-              app.
-            </Text>
-          </Stack>
-        )}
-        {error && (
-          <Stack
-            backgroundColor={COLORS.errorLight}
-            borderRadius={8}
-            padding={14}
-            marginBottom={16}
-          >
-            <Text variant="label" fontSize={13.5} color={COLORS.error}>
-              {error}
-            </Text>
-          </Stack>
-        )}
 
         <StyledForm gap={16} avoidKeyboard={false}>
-         <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+         <FormInput
               label="First name"
               placeholder="Jane"
               value={form.first_name}
               onChangeText={(v) => setForm((f) => ({ ...f, first_name: v }))}
-              style={{ flex: 1 }}
             />
-            <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               label="Last name"
               placeholder="Doe"
               value={form.last_name}
               onChangeText={(v) => setForm((f) => ({ ...f, last_name: v }))}
-              style={{ flex: 1 }}
             />
-          <StyledForm.Input
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             label="Email"
             placeholder="jane.doe@example.com"
             keyboardType="email-address"
@@ -229,15 +200,17 @@ function PrayersScreenContent() {
             value={form.email}
             onChangeText={(v) => setForm((f) => ({ ...f, email: v }))}
           />
-          <StyledForm.Input
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             label="Your prayer request"
             placeholder="Describe your prayer request — whether for healing, guidance, provision, or thanksgiving…"
             multiline
-            style={{ minHeight: 120 }}
             value={form.message}
             onChangeText={(v) => setForm((f) => ({ ...f, message: v }))}
           />
+          {success && (
+            <FormMessage tone="success">Your email draft is ready. Review it and tap send in your email app.</FormMessage>
+          )}
+          {error && <FormMessage tone="error">{error}</FormMessage>}
           <StyledForm.Actions>
             <FormSubmitButton
               label="Send prayer request"
@@ -247,7 +220,7 @@ function PrayersScreenContent() {
             />
           </StyledForm.Actions>
         </StyledForm>
-      </StyledScrollView>
+      </FormScrollView>
 
       <BottomTabBar active="more" />
     </StyledPage>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image, TextInput, type ImageSourcePropType } from "react-native";
 import type { ReactNode } from "react";
 import Svg, {
@@ -411,6 +412,7 @@ export function DiscoverySearch({
   value: string;
   onChangeText: (value: string) => void;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <Stack
       horizontal
@@ -419,14 +421,17 @@ export function DiscoverySearch({
       paddingHorizontal={15}
       borderRadius={16}
       backgroundColor={COLORS.paperAlt}
-      borderWidth={1}
-      borderColor={COLORS.chromeBorder}
+      borderWidth={1.5}
+      borderColor={focused ? COLORS.indigo : COLORS.chromeBorder}
     >
       <Feather name="search" size={18} color={COLORS.inkSoft} />
       <TextInput
         accessibilityLabel="Search Bible Discovery stories"
         value={value}
         onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        returnKeyType="search"
         placeholder="Search stories"
         placeholderTextColor={COLORS.inkSoftest}
         style={{
