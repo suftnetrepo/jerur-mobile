@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Feather as Icon } from "@expo/vector-icons";
 import { Stack } from "fluent-styles";
 import { Text } from "./text";
@@ -11,8 +12,10 @@ import type { BibleBook } from "../bible/types";
  *
  * Keeps the existing ScalePressable interaction and dynamic reader
  * font sizing, while presenting each book as a distinct reading card.
+ * Memoised: onPress receives the book number, so the list can hand every
+ * row the same callback.
  */
-export function BibleBookRow({
+export const BibleBookRow = memo(function BibleBookRow({
   book,
   tone,
   onPress,
@@ -20,14 +23,14 @@ export function BibleBookRow({
 }: {
   book: BibleBook;
   tone: { bg: string; fg: string };
-  onPress: () => void;
+  onPress: (bookNumber: number) => void;
   titleFontSize?: number;
 }) {
   const bookNumber = String(book.number).padStart(2, "0");
 
   return (
     <ScalePressable
-      onPress={onPress}
+      onPress={() => onPress(book.number)}
       accessibilityRole="button"
       accessibilityLabel={`${book.name}, ${book.chapterCount} chapters`}
     >
@@ -110,4 +113,4 @@ export function BibleBookRow({
       </Stack>
     </ScalePressable>
   );
-}
+});

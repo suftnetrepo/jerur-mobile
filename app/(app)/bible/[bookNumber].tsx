@@ -1,17 +1,16 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledScrollView,
   StyledShape,
   Stack,
 } from "fluent-styles";
 import { Text } from "../../../src/components/text";
 import { FeatureGate } from "../../../src/components/FeatureGate";
 import {
-  BibleChapterGrid,
+  BibleNumberGridList,
   useBibleGridWidth,
 } from "../../../src/components/BibleChapterGrid";
 import { getBook } from "../../../src/bible/bible-books";
@@ -36,6 +35,10 @@ function BibleBookScreenContent() {
   const bookNumber = Number(bookNumberParam);
   const book = useMemo(() => getBook(bookNumber), [bookNumber]);
   const gridWidth = useBibleGridWidth(H_PAD);
+  const openChapter = useCallback(
+    (chapter: number) => router.push(`/bible/${bookNumber}/${chapter}/verses` as any),
+    [bookNumber],
+  );
 
   if (!book) {
     return (
@@ -78,22 +81,13 @@ function BibleBookScreenContent() {
         titleAlignment="left"
         backgroundColor={COLORS.paper}
       />
-      <StyledScrollView
-        contentContainerStyle={{
-          paddingHorizontal: H_PAD,
-          paddingTop: 12,
-          paddingBottom: 32,
-        }}
-      >
-        <BibleChapterGrid
-          chapterCount={book.chapterCount}
-          tone={tone}
-          containerWidth={gridWidth}
-          onSelect={(chapter) =>
-            router.push(`/bible/${book.number}/${chapter}/verses` as any)
-          }
-        />
-      </StyledScrollView>
+      <BibleNumberGridList
+        count={book.chapterCount}
+        tone={tone}
+        containerWidth={gridWidth}
+        onSelect={openChapter}
+        contentContainerStyle={{ paddingHorizontal: H_PAD, paddingTop: 12, paddingBottom: 32 }}
+      />
     </StyledPage>
   );
 }

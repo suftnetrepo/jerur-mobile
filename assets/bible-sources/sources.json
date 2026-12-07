@@ -1,0 +1,29 @@
+{
+  "origin": "Jerur archive app: assets/data/bibles (clean JavaScript sources)",
+  "files": {
+    "t_kjv.js": {
+      "sha256": "e9764f861043475099212762142b8cc16b4d8f7a0ffb589ac206a476c116011e",
+      "bytes": 6967678
+    },
+    "t_asv.js": {
+      "sha256": "881f31eb6ae2dd3cacc3e0af5333ba23f518ba9bebbfb1f3eb75aadc278781d8",
+      "bytes": 6988361
+    },
+    "t_web.js": {
+      "sha256": "93001a8407541ab0dc72ac17eb1383c5b4ddd00936e6715b0ee41ec0e2dce47d",
+      "bytes": 6888113
+    },
+    "t_ylt.js": {
+      "sha256": "b81f974db029d04c164aae140ad7121c8dd96d4a922e2baa7f2260ede2a28d3a",
+      "bytes": 6996507
+    },
+    "key_english.js": {
+      "sha256": "19e2d48e31ca9bbf5208a4796651ee97058b4609cda40bb788a5fd75d60ef219",
+      "bytes": 5246
+    },
+    "bible_version_key.js": {
+      "sha256": "0a3e19052b73ce001dc7eff8c540bb3489fa51e1be0c7b37d8dc4a4b1fa443c2",
+      "bytes": 3727
+    }
+  }
+}
