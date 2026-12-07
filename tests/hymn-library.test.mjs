@@ -21,6 +21,8 @@ const skip = hasSource ? false : "assets/hymns is not present on this checkout (
 
 const EXPECTED_SOURCE_FILES = 2734;
 const EXPECTED_HYMNS = 2732;
+/** After merging duplicate records (scripts/lib/hymn-dedup.mjs). */
+const EXPECTED_VISIBLE = 2640;
 const EXPECTED_EXCLUDED = ["20228", "99998"];
 
 const readSource = () =>
@@ -55,32 +57,50 @@ test("index, loaders and song files are consistent and naturally sorted", { skip
   const index = JSON.parse(fs.readFileSync(path.join(DATA, "index.json"), "utf8"));
   const loaders = fs.readFileSync(path.join(DATA, "loaders.ts"), "utf8");
   const songFiles = fs.readdirSync(path.join(DATA, "songs")).filter((n) => n.endsWith(".json"));
-  assert.equal(index.length, EXPECTED_HYMNS);
-  assert.equal(songFiles.length, EXPECTED_HYMNS);
+  assert.equal(index.length, EXPECTED_VISIBLE);
+  assert.equal(songFiles.length, EXPECTED_VISIBLE);
+  const numbers = index.flatMap((h) => [h.id, ...(h.aliases ?? [])]);
+  assert.equal(numbers.length, EXPECTED_HYMNS, "every number is either listed or an alias");
+  assert.equal(new Set(numbers).size, EXPECTED_HYMNS, "no number appears twice");
   assert.deepEqual([...index].sort((a, b) => compareHymnIds(a.id, b.id)), index, "index is in natural order");
   assert.equal(new Set(index.map((h) => h.id)).size, index.length, "no duplicate ids");
   const loaderIds = [...loaders.matchAll(/^ {2}("[^"]+"): \(\) => require\("\.\/songs\/([^"]+)\.json"\),$/gm)].map((m) => [JSON.parse(m[1]), m[2]]);
   assert.deepEqual(loaderIds.map(([id]) => id), index.map((h) => h.id), "exactly one loader per index entry, same order");
   for (const [id, fileId] of loaderIds) assert.equal(fileId, id, `loader for ${id} points at its own file`);
   for (const entry of index) {
-    assert.deepEqual(Object.keys(entry), ["id", "title"], "index stays lightweight");
+    assert.ok(Object.keys(entry).every((key) => ["id", "title", "aliases", "altTitles"].includes(key)), "index stays lightweight");
     const song = JSON.parse(fs.readFileSync(path.join(DATA, "songs", `${entry.id}.json`), "utf8"));
     assert.equal(song.id, entry.id);
     assert.equal(song.title, entry.title);
+    assert.deepEqual(song.aliases, entry.aliases);
   }
   for (const excluded of EXPECTED_EXCLUDED) assert.ok(!songFiles.includes(`${excluded}.json`));
 });
 
 test("every hymn preserves its source lyrics, stanza order, notation, credits, copyright and disclaimers", { skip }, () => {
   let checked = 0;
-  for (const name of fs.readdirSync(SOURCE).sort()) {
-    const id = name.slice(0, -3);
-    if (!name.endsWith(".md") || EXPECTED_EXCLUDED.includes(id)) continue;
-    const text = fs.readFileSync(path.join(SOURCE, name), "utf8");
-    const song = JSON.parse(fs.readFileSync(path.join(DATA, "songs", `${id}.json`), "utf8"));
+  const markdown = (id) => fs.readFileSync(path.join(SOURCE, `${id}.md`), "utf8");
+  const titleOf = (text) => text.split("\n")[0].replace(/^# \S+ - /, "").trim();
+  for (const { id: visibleId, aliases = [] } of JSON.parse(fs.readFileSync(path.join(DATA, "index.json"), "utf8"))) {
+    const song = JSON.parse(fs.readFileSync(path.join(DATA, "songs", `${visibleId}.json`), "utf8"));
+    const members = [visibleId, ...aliases];
+    const versions = song.versions ?? [];
+    // The one record not listed in `versions` is the one whose lyrics and metadata are shown.
+    const shown = members.filter((member) => !versions.some((v) => v.id === member));
+    assert.equal(shown.length, 1, `${visibleId} has exactly one source for its lyrics`);
+    const [id] = shown;
+    const text = markdown(id);
 
-    const sourceTitle = text.split("\n")[0].replace(/^# \S+ - /, "").trim();
-    assert.equal(song.sourceTitle, sourceTitle, `${id} source title`);
+    const sourceTitle = titleOf(markdown(visibleId));
+    assert.equal(song.sourceTitle, sourceTitle, `${visibleId} source title`);
+    for (const version of versions) {
+      const other = markdown(version.id);
+      assert.equal(version.title, formatHymnTitle(titleOf(other)), `${version.id} title`);
+      assert.equal(version.notation.raw, lines(section(other, "Notation"))[0], `${version.id} notation`);
+      assert.deepEqual(version.copyright, lines(section(other, "Copyright")), `${version.id} copyright`);
+      assert.deepEqual(version.disclaimers, lines(section(other, "Disclaimers")), `${version.id} disclaimers`);
+      assert.equal(version.credits.length, lines(section(other, "Stakeholders")).length, `${version.id} credits`);
+    }
     assert.equal(song.title, formatHymnTitle(sourceTitle), `${id} display title`);
     assert.equal(song.title.toLowerCase(), sourceTitle.replace(/\s+/g, " ").toLowerCase(), `${id} title differs only in letter case`);
 
@@ -115,7 +135,7 @@ test("every hymn preserves its source lyrics, stanza order, notation, credits, c
     );
     assert.deepEqual(song.topics.map((t) => `- ${t}`), lines(section(text, "Topics")), `${id} topics`);
     assert.deepEqual(song.scriptures.map((s) => `- [${s.reference}](${s.url})`), lines(section(text, "Scriptures")), `${id} scriptures`);
-    checked++;
+    checked += members.length;
   }
   assert.equal(checked, EXPECTED_HYMNS);
 });

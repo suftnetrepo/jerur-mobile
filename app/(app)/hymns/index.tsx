@@ -20,7 +20,7 @@ import { loadLibraryNoticeDismissed, saveLibraryNoticeDismissed } from "../../..
 import { COLORS, ICON_TONES , isDarkTheme } from "../../../src/theme/colors";
 import type { HymnSummary } from "../../../src/hymns/types";
 
-/** "2732" -> "2,732" without relying on Intl being available in every JS engine. */
+/** "12345" -> "12,345" without relying on Intl being available in every JS engine. */
 function formatCount(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -101,7 +101,7 @@ function HymnsScreenContent() {
   // getHymns()/searchHymns() only ever return {id, title} from the
   // lightweight index - full lyrics are never pulled into this list (see
   // src/hymns/hymns-lookup.ts). The deferred query keeps typing responsive:
-  // the TextInput updates immediately and the ~2,700-row filter follows.
+  // the TextInput updates immediately and the filter over the whole library follows.
   const deferredQuery = useDeferredValue(query);
   const results = useMemo(() => {
     const trimmed = deferredQuery.trim();

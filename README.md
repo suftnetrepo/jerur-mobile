@@ -54,6 +54,10 @@ npm run hymns:check      # verify the generated data matches the source (writes 
   any unexpected Markdown structure. The only records skipped are listed in
   `KNOWN_INVALID_HYMNS` in `scripts/lib/hymn-markdown.mjs` (`99998`, a test entry, and `20228`,
   an empty placeholder).
+- Duplicate records are merged at build time (`scripts/lib/hymn-dedup.mjs`): identical lyrics
+  under different numbers, and longer versions of the same numbered hymn (`039` / `039.15`).
+  One entry is listed, other numbers still find it, and the Markdown is never changed.
+  `npm run hymns:duplicates` lists what was merged.
 - Titles are shown in consistent title case (`scripts/lib/hymn-title.mjs`), formatted once at
   generation time; only letter case changes, and each song keeps its `sourceTitle` exactly as in
   the Markdown.

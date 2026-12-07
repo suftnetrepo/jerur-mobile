@@ -12,7 +12,7 @@ import {
   getPreviousHymn,
   getNextHymn,
 } from "../../../src/hymns/hymns-lookup";
-import { formatCreditLines, formatNotationParts, getHymnAttribution } from "../../../src/hymns/attribution";
+import { formatCreditLines, formatNotationParts, formatVersionLines, getHymnAttribution } from "../../../src/hymns/attribution";
 import { formatHymnShareText } from "../../../src/hymns/share-text";
 import { useReaderFontSize } from "../../../src/hymns/use-reader-font-size";
 import { COLORS , isDarkTheme } from "../../../src/theme/colors";
@@ -209,6 +209,7 @@ function HymnAttributionFooter({ hymn }: { hymn: Hymn }) {
     ...(attribution.scriptures.length ? [{ key: "scripture", text: `Scripture: ${attribution.scriptures.join("; ")}` }] : []),
     ...attribution.copyright.map((text, i) => ({ key: `copyright-${i}`, text })),
     ...attribution.disclaimers.map((text, i) => ({ key: `disclaimer-${i}`, text })),
+    ...formatVersionLines(hymn).map((text, i) => ({ key: `version-${i}`, text })),
   ];
   if (lines.length === 0) return null;
 

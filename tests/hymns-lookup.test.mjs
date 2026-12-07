@@ -18,13 +18,14 @@ import {
   searchHymns,
 } from "../src/hymns/hymns-lookup";
 import { compareHymnIds } from "../src/hymns/hymn-id";
+import { formatVersionLines } from "../src/hymns/attribution";
 
 const skip = getHymnCount() === 0 ? "hymn library not generated on this checkout (run npm run hymns:generate)" : false;
 const ids = (list) => list.map((h) => h.id);
 
-test("exposes all 2,732 hymns in natural order", { skip }, () => {
+test("exposes the 2,640 unique hymns in natural order", { skip }, () => {
   const hymns = getHymns();
-  assert.equal(getHymnCount(), 2732);
+  assert.equal(getHymnCount(), 2640);
   assert.deepEqual(ids([...hymns].sort((a, b) => compareHymnIds(a.id, b.id))), ids([...hymns]));
   assert.equal(hymns[0].id, "000");
   assert.equal(hymns[1].id, "001");
@@ -34,8 +35,7 @@ test("exact and normalised id lookup", { skip }, () => {
   assert.equal(resolveHymnId("8"), "008");
   assert.equal(resolveHymnId("08"), "008");
   assert.equal(resolveHymnId(" 008 "), "008");
-  assert.equal(resolveHymnId("008.15"), "008.15");
-  assert.equal(resolveHymnId("8.15"), "008.15");
+  assert.equal(resolveHymnId("531"), "531");
   assert.equal(resolveHymnId("20014A"), "20014A");
   assert.equal(resolveHymnId("20014a"), "20014A");
   assert.equal(resolveHymnId("21268"), "21268");
@@ -54,27 +54,27 @@ test("invalid hymn ids resolve to nothing and never throw", { skip }, () => {
 });
 
 test("getHymnById loads the full hymn on demand", { skip }, () => {
-  const hymn = getHymnById("008.15");
+  const hymn = getHymnById("008");
   assert.ok(hymn);
-  assert.equal(hymn.id, "008.15");
+  assert.equal(hymn.id, "008");
   assert.equal(hymn.title, "Glory to His Name");
   assert.equal(hymn.sourceTitle, "Glory To His Name");
   assert.ok(hymn.blocks.some((b) => b.type === "stanza" && b.kind === "chorus"));
   assert.equal(getHymnById("8")?.id, "008", "normalised ids load too");
-  const withNote = getHymnById("531A");
+  assert.equal(getHymnById("531A")?.id, "531", "merged numbers load the kept hymn");
+  const withNote = getHymnById("20211");
   assert.ok(withNote?.blocks.some((b) => b.type === "note" && b.label === "Round"));
 });
 
-test("number search: 8 -> 008 first, then its variants", { skip }, () => {
+test("number search: 8 -> 008 first and once, then prefix matches", { skip }, () => {
   const results = ids(searchHymns("8"));
   assert.equal(results[0], "008");
-  assert.deepEqual(results.slice(1, 3), ["008.15", "008.16"]);
+  assert.ok(!results.includes("008.15") && !results.includes("008.16"), "merged numbers are not listed");
   assert.ok(results.includes("080"), "prefix matches follow");
-  assert.ok(results.indexOf("008.16") < results.indexOf("080"));
 });
 
 test("number search resolves exact variants and suffixes", { skip }, () => {
-  assert.equal(searchHymns("008.15")[0].id, "008.15");
+  assert.equal(searchHymns("20159B")[0].id, "20159B", "a variant with different lyrics stays listed");
   assert.equal(searchHymns("20014A")[0].id, "20014A");
   assert.equal(searchHymns("20014a")[0].id, "20014A");
 });
@@ -94,8 +94,8 @@ test("five-digit numbers resolve directly", { skip }, () => {
 
 test("title search is case-insensitive and ranks exact before partial matches", { skip }, () => {
   const exact = searchHymns("glory to his name");
-  assert.deepEqual(ids(exact.slice(0, 3)), ["008", "008.15", "008.16"], "exact title matches first, in number order");
-  assert.ok(exact.slice(3).every((h) => foldSearchText(h.title) !== "glory to his name"));
+  assert.equal(exact[0].id, "008", "listed once, under the base number");
+  assert.ok(exact.slice(1).every((h) => foldSearchText(h.title) !== "glory to his name"));
   assert.deepEqual(ids(searchHymns("GLORY TO HIS NAME").slice(0, 3)), ids(exact.slice(0, 3)));
 
   const results = searchHymns("holy");
@@ -140,8 +140,38 @@ test("previous/next navigation follows natural order and stops at the boundaries
   assert.equal(getNextHymn(last.id), undefined);
   assert.equal(getNextHymn(first.id)?.id, hymns[1].id);
   assert.equal(getPreviousHymn(last.id)?.id, hymns[hymns.length - 2].id);
-  assert.equal(getNextHymn("008")?.id, "008.15");
-  assert.equal(getNextHymn("008.16")?.id, "009");
+  assert.equal(getNextHymn("008")?.id, "009", "merged duplicates are skipped");
+  assert.equal(getPreviousHymn("009")?.id, "008");
+  assert.equal(getNextHymn("008.16")?.id, "009", "a merged number navigates from the hymn that replaced it");
   assert.equal(getPreviousHymn("20014A")?.id, hymns[getHymnPosition("20014A") - 1].id);
-  assert.equal(getNextHymn("8")?.id, "008.15", "navigation accepts normalised ids");
+  assert.equal(getNextHymn("8")?.id, "009", "navigation accepts normalised ids");
+});
+
+test("every merged number resolves, searches and loads as the hymn that replaced it", { skip }, () => {
+  const merged = getHymns().filter((h) => h.aliases);
+  assert.equal(merged.flatMap((h) => h.aliases).length, 92);
+  for (const hymn of merged) {
+    for (const alias of hymn.aliases) {
+      assert.equal(resolveHymnId(alias), hymn.id, alias);
+      assert.equal(resolveHymnId(alias.toLowerCase()), hymn.id, alias);
+      assert.equal(searchHymns(alias)[0].id, hymn.id, `search ${alias}`);
+      assert.equal(getHymnById(alias)?.id, hymn.id, `load ${alias}`);
+    }
+  }
+});
+
+test("the reported duplicates appear once, with the extra verse kept", { skip }, () => {
+  for (const [base, alias] of [["039", "039.15"], ["041", "041.15"]]) {
+    assert.equal(resolveHymnId(alias), base);
+    assert.equal(resolveHymnId(alias.replace(/^0/, "")), base, "without the leading zero");
+    assert.ok(!ids(getHymns()).includes(alias));
+    const hymn = getHymnById(base);
+    assert.equal(hymn.blocks.filter((b) => b.type === "stanza" && b.kind === "verse").length, 4);
+  }
+  assert.deepEqual(ids(searchHymns("god of our fathers")).filter((id) => id.startsWith("039")), ["039"]);
+  assert.ok(formatVersionLines(getHymnById("039")).some((line) => line.startsWith("039: Key of F")), "the other arrangement is kept");
+});
+
+test("an alternative title still finds the merged hymn", { skip }, () => {
+  assert.equal(searchHymns("Psalm 103").filter((h) => h.id === "20346").length, 1);
 });

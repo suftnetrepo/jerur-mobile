@@ -40,6 +40,7 @@
     "web": "expo start --web",
     "postinstall": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-hymns-data.mjs --allow-missing-source --quiet && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-bible-data.mjs --quiet",
     "hymns:generate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-hymns-data.mjs",
+    "hymns:duplicates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-hymns-data.mjs --list-duplicates",
     "hymns:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-hymns-data.mjs --check",
     "bible:generate": "node scripts/generate-bible-data.mjs",
     "bible:check": "node scripts/generate-bible-data.mjs --check",
