@@ -1,10 +1,9 @@
 import { memo } from "react";
-import { ScrollView } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
-import { Stack, StyledPressable } from "fluent-styles";
+import { Stack, StyledPressable, StyledText } from "fluent-styles";
 import { Text } from "./text";
-import { ThemeHeader } from "./ThemeHeader";
 import { COLORS } from "../theme/colors";
 import { SHADOW_SOFT } from "../theme/shadows";
 import { DevotionalArtwork } from "../devotional/DevotionalArtwork";
@@ -26,16 +25,36 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function HeaderIconButton({ icon, color, accessibilityLabel, onPress }: { icon: string; color: string; accessibilityLabel: string; onPress: () => void }) {
+const HEADER_BUTTON = 48;
+const HEADER_GAP = 8;
+const HEADER_PADDING = 20;
+/** Approximate width of "Daily Devotional" at the default text size. */
+const HEADER_TITLE_WIDTH = 140;
+
+function HeaderIconButton({ icon, color, accessibilityLabel, onPress, outlined = false }: { icon: string; color: string; accessibilityLabel: string; onPress: () => void; outlined?: boolean }) {
   return (
-    <StyledPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={8} onPress={onPress}>
-      <Stack width={40} height={40} borderRadius={20} alignItems="center" justifyContent="center" backgroundColor={COLORS.paperAlt}>
-        <Feather name={icon as any} size={18} color={color} />
+    <StyledPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress}>
+      <Stack
+        width={HEADER_BUTTON}
+        height={HEADER_BUTTON}
+        borderRadius={HEADER_BUTTON / 2}
+        alignItems="center"
+        justifyContent="center"
+        backgroundColor={outlined ? "transparent" : COLORS.paperAlt}
+        borderWidth={outlined ? 1 : 0}
+        borderColor={COLORS.chromeBorder}
+      >
+        <Feather name={icon as any} size={outlined ? 24 : 18} color={color} />
       </Stack>
     </StyledPressable>
   );
 }
 
+/**
+ * Not the shared page header: its centred layout gives each side 48 dp, which
+ * cuts off a second button. The title sits between the buttons when it fits
+ * and moves to its own line on narrow screens or with large text.
+ */
 export function DevotionalHeader({
   isFavorite,
   onToggleFavorite,
@@ -45,22 +64,24 @@ export function DevotionalHeader({
   onToggleFavorite: () => void;
   onOpenFontSize: () => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const roomForTitle = width - HEADER_PADDING * 2 - HEADER_BUTTON * 3 - HEADER_GAP * 3;
+  const stacked = roomForTitle < HEADER_TITLE_WIDTH * fontScale;
+  const title = (
+    <StyledText accessibilityRole="header" color={COLORS.ink} textAlign="center">
+      Daily Devotional
+    </StyledText>
+  );
   return (
-    <ThemeHeader
-      showBackArrow
-      shapeProps={{ cycle: true, size: 48, borderRadius: 24, borderWidth: 1, borderColor: COLORS.chromeBorder }}
-      title="Daily Devotional"
-      titleAlignment="center"
-      onBackPress={() => router.back()}
-      backgroundColor={COLORS.paperSoft}
-      marginHorizontal={16}
-      rightIcon={
-        <Stack horizontal alignItems="center" gap={8}>
-          <HeaderIconButton icon="type" color={COLORS.ink} accessibilityLabel="Change text size" onPress={onOpenFontSize} />
-          <HeaderIconButton icon="heart" color={isFavorite ? COLORS.error : COLORS.ink} accessibilityLabel={isFavorite ? "Remove from favourites" : "Add to favourites"} onPress={onToggleFavorite} />
-        </Stack>
-      }
-    />
+    <Stack paddingHorizontal={HEADER_PADDING} paddingVertical={4} gap={HEADER_GAP}>
+      <Stack horizontal alignItems="center" gap={HEADER_GAP}>
+        <HeaderIconButton outlined icon="chevron-left" color={COLORS.ink} accessibilityLabel="Back" onPress={() => router.back()} />
+        <Stack flex={1}>{stacked ? null : title}</Stack>
+        <HeaderIconButton icon="type" color={COLORS.ink} accessibilityLabel="Change text size" onPress={onOpenFontSize} />
+        <HeaderIconButton icon="heart" color={isFavorite ? COLORS.error : COLORS.ink} accessibilityLabel={isFavorite ? "Remove from favourites" : "Add to favourites"} onPress={onToggleFavorite} />
+      </Stack>
+      {stacked ? title : null}
+    </Stack>
   );
 }
 
@@ -78,23 +99,21 @@ export const DevotionalDayItem = memo(function DevotionalDayItem({
   onPress: () => void;
 }) {
   const weekdayIndex = (date.getDay() + 6) % 7; // Mon=0
+  // Plain views, one carrying both the colour and the radius: Android drew
+  // square corners when a fill appeared on a styled child after a tap. The
+  // outer view clips the ripple to the same shape.
   return (
-    <StyledPressable
-      accessibilityRole="button"
-      accessibilityLabel={date.toDateString()}
-      accessibilityState={{ selected: isSelected }}
-      onPress={onPress}
-      style={{ minWidth: 44 }}
-    >
-      <Stack
-        alignItems="center"
-        gap={6}
-        paddingVertical={10}
-        paddingHorizontal={4}
-        borderRadius={16}
-        minHeight={64}
-        justifyContent="center"
-        backgroundColor={isSelected ? COLORS.indigo : "transparent"}
+    <View style={dayStyles.clip}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={date.toDateString()}
+        accessibilityState={{ selected: isSelected }}
+        onPress={onPress}
+        android_ripple={{ color: isSelected ? "rgba(255,255,255,0.25)" : COLORS.chromeBorder }}
+        style={({ pressed }) => [
+          dayStyles.pill,
+          { backgroundColor: isSelected ? COLORS.indigo : pressed && Platform.OS === "ios" ? COLORS.paperAlt : "transparent" },
+        ]}
       >
         <Text fontSize={11} fontWeight="700" color={isSelected ? COLORS.onPrimary : COLORS.inkSoftest}>{WEEKDAY_LETTERS[weekdayIndex]}</Text>
         <Text fontSize={17} fontWeight="800" color={isSelected ? COLORS.onPrimary : COLORS.ink}>{date.getDate()}</Text>
@@ -107,9 +126,14 @@ export const DevotionalDayItem = memo(function DevotionalDayItem({
         ) : (
           <Stack width={16} height={16} />
         )}
-      </Stack>
-    </StyledPressable>
+      </Pressable>
+    </View>
   );
+});
+
+const dayStyles = StyleSheet.create({
+  clip: { minWidth: 44, borderRadius: 16, overflow: "hidden" },
+  pill: { alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 4, minHeight: 64, borderRadius: 16 },
 });
 
 export function DevotionalWeekStrip({
@@ -217,7 +241,7 @@ export function DevotionalContentCard({
       {verse ? (
         <>
           <Text fontSize={fontSize} color={COLORS.ink} style={{ lineHeight: Math.round(fontSize * 1.6) }}>&ldquo;{verse.text}&rdquo;</Text>
-          <Stack horizontal alignItems="center" gap={8}>
+          <Stack horizontal flexWrap="wrap" alignItems="center" gap={8}>
             <Text fontSize={15} fontWeight="700" color={COLORS.indigo}>{verse.reference}</Text>
             <Stack paddingHorizontal={9} paddingVertical={3} borderRadius={999} backgroundColor={COLORS.sageSoft}>
               <Text fontSize={10.5} fontWeight="800" color={COLORS.sage}>{verse.translation}</Text>
@@ -238,7 +262,7 @@ export function ReflectionCard({ reflection, reflectionQuestion, fontSize }: { r
         <Stack width={36} height={36} borderRadius={18} alignItems="center" justifyContent="center" backgroundColor={COLORS.sageSoft}>
           <Feather name="feather" size={17} color={COLORS.sage} />
         </Stack>
-        <Text fontSize={17} fontWeight="800" color={COLORS.ink}>Reflection</Text>
+        <Text flexShrink={1} fontSize={17} fontWeight="800" color={COLORS.ink}>Reflection</Text>
       </Stack>
       <Text fontSize={fontSize - 2} color={COLORS.inkSoft} style={{ lineHeight: Math.round((fontSize - 2) * 1.55) }}>{reflection}</Text>
       <Stack horizontal alignItems="flex-start" gap={10} padding={14} borderRadius={16} backgroundColor={COLORS.paperAlt}>
@@ -299,9 +323,9 @@ export function DevotionalCompleteButton({
         </Stack>
       </StyledPressable>
       <StyledPressable accessibilityRole="button" accessibilityLabel={isCompleted ? "Mark today incomplete" : "Mark today complete"} onPress={onToggle} style={{ flex: 1 }}>
-        <Stack horizontal flex={1} alignItems="center" justifyContent="center" gap={9} minHeight={54} borderRadius={27} backgroundColor={isCompleted ? COLORS.sage : COLORS.indigo}>
+        <Stack horizontal flex={1} alignItems="center" justifyContent="center" gap={9} minHeight={54} paddingHorizontal={12} paddingVertical={8} borderRadius={27} backgroundColor={isCompleted ? COLORS.sage : COLORS.indigo}>
           <Feather name="check-circle" size={18} color={COLORS.onPrimary} />
-          <Text fontSize={15} fontWeight="800" color={COLORS.onPrimary}>{isCompleted ? "Completed" : "Mark Today Complete"}</Text>
+          <Text flexShrink={1} textAlign="center" fontSize={15} fontWeight="800" color={COLORS.onPrimary}>{isCompleted ? "Completed" : "Mark Today Complete"}</Text>
         </Stack>
       </StyledPressable>
       <StyledPressable accessibilityRole="button" accessibilityLabel="Next day" hitSlop={8} onPress={canGoNext ? onNext : undefined}>

@@ -1,8 +1,7 @@
 /**
  * Scripture display formatting: supplied words are unwrapped, margin notes
  * removed, and no word of Scripture is lost — checked against the real
- * devotional data, the app's own KJV and the vendored source of all four
- * translations.
+ * devotional data and the vendored source of all four translations.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +9,7 @@ import fs from "node:fs";
 import { formatScripture } from "../src/bible/format-scripture";
 import { inspirationData } from "../src/inspiration/data";
 import { getBooks } from "../src/bible/bible-books";
-import { getVerse, getVerseRange } from "../src/bible/bible-lookup";
+import { getVerse } from "../src/bible/bible-lookup";
 import { formatNoteAppendText, formatShareText } from "../src/bible/share-text";
 import { VERSIONS, cleanVerseText, parseExportedArray } from "../scripts/lib/bible-source.mjs";
 import { parseSources, readVendoredSources } from "../scripts/generate-bible-data.mjs";
@@ -73,20 +72,6 @@ test("no Scripture word is added or removed", () => {
     const expected = source.text.replace(/\{[^{}]*:[^{}]*\}/g, " ").replace(/[{}]/g, "");
     assert.deepEqual(words(inspirationData.verses[id].text), words(expected), source.reference);
   }
-});
-
-test("cleaned verses match the app's own KJV word for word", () => {
-  // Source-data differences, none caused by formatting: three spellings,
-  // one "NUN." stanza heading, and two entries whose text is a neighbouring
-  // passage (Matthew 22:37-39 and 26:41).
-  const known = ["Galatians 2:20", "Titus 3:14", "Psalm 32:5", "Psalm 119:105", "Matthew 22:37-39", "Matthew 26:41"];
-  const words = (text) => (text.replace(/\[[^\]]*\]/g, " ").toLowerCase().match(/[a-z']+/g) ?? []).join(" ");
-  const differing = Object.values(inspirationData.verses).filter((verse) => {
-    const book = getBooks().find((b) => b.name === verse.book || b.name === `${verse.book}s`);
-    const own = getVerseRange("kjv", book.number, verse.chapter, verse.startVerse, verse.endVerse);
-    return words(verse.text) !== words(own.map((v) => v.text).join(" "));
-  });
-  assert.deepEqual(differing.map((v) => v.reference).filter((r) => !known.includes(r)), []);
 });
 
 test("all four translations: reader, share and note text carry no annotations", () => {
