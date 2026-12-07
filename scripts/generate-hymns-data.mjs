@@ -4,9 +4,12 @@
  *
  *   npm run hymns:generate            assets/hymns/*.md -> src/hymns/data/
  *   npm run hymns:check               fail if src/hymns/data/ is out of date (writes nothing)
+ *   npm run hymns:duplicates          list the merged duplicate numbers (writes nothing)
+ *
+ * Duplicate records are merged here, at build time (scripts/lib/hymn-dedup.mjs).
  *
  * Outputs (all generated — never edit by hand):
- *   src/hymns/data/index.json         [{ id, title }] naturally sorted — the only data the list/search touches
+ *   src/hymns/data/index.json         [{ id, title, aliases?, altTitles? }] naturally sorted — the only data the list/search touches
  *   src/hymns/data/songs/<id>.json    one full hymn per file
  *   src/hymns/data/loaders.ts         { [id]: () => require("./songs/<id>.json") } — lazy, statically resolvable
  *
@@ -30,12 +33,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { deduplicateHymns } from "./lib/hymn-dedup.mjs";
 import { buildLibrary, renderLibraryFiles } from "./lib/hymn-markdown.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function parseArgs(argv) {
-  const args = { source: "assets/hymns", out: "src/hymns/data", check: false, allowMissingSource: false, quiet: false };
+  const args = { source: "assets/hymns", out: "src/hymns/data", check: false, allowMissingSource: false, quiet: false, listDuplicates: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--source") args.source = argv[++i];
@@ -43,6 +47,7 @@ function parseArgs(argv) {
     else if (arg === "--check") args.check = true;
     else if (arg === "--allow-missing-source") args.allowMissingSource = true;
     else if (arg === "--quiet") args.quiet = true;
+    else if (arg === "--list-duplicates") args.listDuplicates = true;
     else throw new Error(`Unknown argument: ${arg}`);
   }
   if (!args.source || !args.out) throw new Error("--source and --out need a directory");
@@ -120,7 +125,16 @@ function main() {
   }
 
   const { hymns, report } = buildLibrary(readSource(sourceDir));
-  const files = renderLibraryFiles(hymns);
+  const { visible, groups, report: dedup } = deduplicateHymns(hymns);
+  const files = renderLibraryFiles(visible);
+
+  if (args.listDuplicates) {
+    for (const group of groups) {
+      const from = group.contentFrom === group.id ? "" : ` (lyrics from ${group.contentFrom})`;
+      console.log(`${group.id} <- ${group.hidden.join(", ")}${from}  ${visible.find((h) => h.id === group.id).title}`);
+    }
+    return;
+  }
 
   if (args.check) {
     const problems = checkOutputs(outDir, files);
@@ -129,14 +143,16 @@ function main() {
       console.error("[hymns] Run `npm run hymns:generate`.");
       process.exit(1);
     }
-    log(`[hymns] OK — ${hymns.length} hymns up to date.`);
+    log(`[hymns] OK — ${visible.length} hymns up to date (${dedup.duplicatesHidden} duplicates merged from ${hymns.length}).`);
     return;
   }
 
   const { written, removed } = writeOutputs(outDir, files);
   log(`[hymns] Source: ${report.sourceMarkdownFiles} Markdown file(s) in ${args.source}`);
   if (report.ignoredNonMarkdownFiles.length) log(`[hymns] Ignored non-Markdown files: ${report.ignoredNonMarkdownFiles.join(", ")}`);
-  log(`[hymns] Generated: ${report.generatedHymns} hymn(s) -> ${args.out} (${written} file(s) written, ${removed} stale file(s) removed)`);
+  log(`[hymns] Valid hymns: ${dedup.originalHymns}; duplicates merged: ${dedup.duplicatesHidden} (${dedup.duplicateGroups} group(s))`);
+  log(`[hymns] Generated: ${dedup.visibleHymns} hymn(s) -> ${args.out} (${written} file(s) written, ${removed} stale file(s) removed)`);
+  log(`[hymns] Kept as distinct: ${dedup.distinctSharedTitleHymns} hymns sharing ${dedup.sharedTitles} titles; ${dedup.distinctNumberedVariants} numbered variants`);
   log(`[hymns] Excluded: ${report.excluded.length}`);
   for (const e of report.excluded) log(`[hymns]   - ${e.id}: ${e.reason} [${e.problem}]`);
   log(

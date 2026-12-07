@@ -13,6 +13,22 @@ export interface HymnSummary {
   id: string;
   /** Display title: the source title in consistent title case (scripts/lib/hymn-title.mjs), formatted at generation time. */
   title: string;
+  /** Numbers of duplicate records merged into this hymn; each still resolves to it (scripts/lib/hymn-dedup.mjs). */
+  aliases?: string[];
+  /** Other titles those records used; search matches them too. */
+  altTitles?: string[];
+}
+
+/** Arrangement and attribution metadata of a merged record whose lyrics are not the ones shown. */
+export interface HymnVersion {
+  id: string;
+  title: string;
+  notation: HymnNotation;
+  /** Performance note labels, e.g. "Round". */
+  notes: string[];
+  credits: HymnCredit[];
+  copyright: string[];
+  disclaimers: string[];
 }
 
 /** Musical notation from the source line "<key> - <time> on <beat> - <solfa>"; components the source records as "null" are null. */
@@ -88,4 +104,6 @@ export interface Hymn extends HymnSummary {
   copyright: HymnCopyright;
   /** Source disclaimer lines, verbatim ("None" when the source says None). */
   disclaimers: string[];
+  /** Present only on merged hymns. */
+  versions?: HymnVersion[];
 }

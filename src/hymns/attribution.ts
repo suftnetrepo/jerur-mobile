@@ -60,3 +60,27 @@ export function formatNotationParts(notation: HymnNotation): string[] {
   if (notation.startingNote) parts.push(`Starting note ${notation.startingNote}`);
   return parts;
 }
+
+/**
+ * What a merged hymn's other records say that the one shown doesn't: their
+ * numbers, and any different title, arrangement or attribution. Empty for
+ * hymns without duplicates.
+ */
+export function formatVersionLines(hymn: Hymn): string[] {
+  if (!hymn.aliases?.length) return [];
+  const describe = (source: Pick<Hymn, "notation" | "credits" | "disclaimers">, copyright: string[]) => {
+    const attribution = getHymnAttribution({ ...hymn, ...source, copyright: { ...hymn.copyright, statement: copyright } });
+    return [formatNotationParts(source.notation).join(" · "), ...formatCreditLines(attribution), ...attribution.copyright, ...attribution.disclaimers].filter(Boolean);
+  };
+  const shown = new Set(describe(hymn, hymn.copyright.statement));
+  const lines = [`Also numbered ${hymn.aliases.join(", ")}`];
+  for (const version of hymn.versions ?? []) {
+    const differences = [
+      ...(version.title !== hymn.title ? [`Titled “${version.title}”`] : []),
+      ...describe(version, version.copyright).filter((part) => !shown.has(part)),
+      ...version.notes.map((note) => `(${note})`),
+    ];
+    if (differences.length) lines.push(`${version.id}: ${differences.join("; ")}`);
+  }
+  return lines;
+}
