@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelectedChurch } from "../church/SelectedChurchContext";
+import { churchStorageId, readChurchItem } from "../church/church-storage-id";
 import { useMemberSession } from "../member/MemberSessionContext";
 import { applyQuizResult, discoveryProgressStorageKey, EMPTY_DISCOVERY_PROGRESS } from "./logic";
 import type { DiscoveryProgress, DiscoveryStory, StoryProgress } from "./types";
@@ -10,7 +11,9 @@ const emptyStoryProgress = (): StoryProgress => ({ completedSectionIds: [], comp
 export function useDiscoveryProgress() {
   const { church } = useSelectedChurch();
   const { member } = useMemberSession();
-  const storageKey = useMemo(() => discoveryProgressStorageKey(church?.externalId ?? "none", member?._id), [church?.externalId, member?._id]);
+  const churchId = churchStorageId(church) || "none";
+  const externalId = church?.externalId;
+  const storageKey = useMemo(() => discoveryProgressStorageKey(churchId, member?._id), [churchId, member?._id]);
   const [progress, setProgress] = useState<DiscoveryProgress>(EMPTY_DISCOVERY_PROGRESS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,12 +21,12 @@ export function useDiscoveryProgress() {
   useEffect(() => {
     let active = true;
     setIsLoading(true);
-    AsyncStorage.getItem(storageKey).then((raw) => {
+    readChurchItem((id) => discoveryProgressStorageKey(id, member?._id), churchId, externalId).then((raw) => {
       if (!active) return;
       setProgress(raw ? JSON.parse(raw) as DiscoveryProgress : EMPTY_DISCOVERY_PROGRESS);
     }).catch(() => active && setError("Your learning progress could not be loaded.")).finally(() => active && setIsLoading(false));
     return () => { active = false; };
-  }, [storageKey]);
+  }, [storageKey, churchId, externalId, member?._id]);
 
   const update = useCallback(async (recipe: (current: DiscoveryProgress) => DiscoveryProgress) => {
     const next = recipe(progress);

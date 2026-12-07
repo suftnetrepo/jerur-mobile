@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { Appearance } from "react-native";
 import { useSettings } from "../hooks/useChurchData";
 import { useSelectedChurch } from "../church/SelectedChurchContext";
+import { churchStorageId } from "../church/church-storage-id";
 import { applyThemeColors, COLORS } from "./colors";
 import { DEFAULT_THEME, awaitingChurchTheme, resolveTheme, type AppColors, type ThemeName } from "./themes";
 import { loadThemePreference, saveThemePreference } from "./theme-storage";
@@ -32,7 +33,8 @@ const THEME_WAIT_MS = 4000;
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { church, isLoading: churchLoading } = useSelectedChurch();
   const settings = useSettings();
-  const churchKey = church?.externalId ?? "";
+  const churchKey = churchStorageId(church);
+  const externalId = church?.externalId;
   const [preference, setPreference] = useState<ThemeName | null>(null);
   const [loadedChurchKey, setLoadedChurchKey] = useState("");
   const [appliedTheme, setAppliedTheme] = useState<ThemeName>(DEFAULT_THEME);
@@ -55,14 +57,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return () => { current = false; };
     }
 
-    loadThemePreference(churchKey).then((saved) => {
+    loadThemePreference(churchKey, externalId).then((saved) => {
       if (!current) return;
       setPreference(saved);
       setLoadedChurchKey(churchKey);
     });
 
     return () => { current = false; };
-  }, [churchKey]);
+  }, [churchKey, externalId]);
 
   useLayoutEffect(() => {
     applyTheme(theme);
