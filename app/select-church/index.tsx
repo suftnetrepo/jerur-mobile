@@ -6,7 +6,6 @@ import {
   StyledPage,
   StyledForm,
   StyledShape,
-  StyledTextInput,
   StyledPressable,
   StyledChip,
   Popup,
@@ -27,8 +26,9 @@ import { ChurchResultsSkeleton } from "../../src/components/skeleton";
 import { useFadeUp } from "../../src/hooks/useFadeUp";
 import { useDenominations } from "../../src/hooks/useDenominations";
 import { SHADOW_SOFT, SHADOW_CARD, shadowCta } from "../../src/theme/shadows";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
+import { COLORS, isDarkTheme } from "../../src/theme/colors";
 import type { ChurchSearchResult } from "../../src/api/types";
+import { FormInput, FormScrollView } from "../../src/components/forms";
 
 const DEFAULT_RADIUS_KM = 50;
 const ALL_DENOMINATIONS = "all";
@@ -74,7 +74,11 @@ export default function SelectChurchScreen() {
     setError(null);
     const timeout = setTimeout(async () => {
       try {
-        setResults(await searchChurchesByQuery(q));
+        const found = await searchChurchesByQuery(q);
+        setResults(found);
+        if (found.length === 0) {
+          setError("No churches match that search. Try a name, city or postcode.");
+        }
       } catch (err) {
         setError(apiErrorMessage(err, "Couldn't search churches right now."));
       } finally {
@@ -93,13 +97,15 @@ export default function SelectChurchScreen() {
         setError("Location permission is needed to find churches near you.");
         return;
       }
-      setResults(
-        await searchChurchesByRadius(
-          coords.latitude,
-          coords.longitude,
-          DEFAULT_RADIUS_KM,
-        ),
+      const nearby = await searchChurchesByRadius(
+        coords.latitude,
+        coords.longitude,
+        DEFAULT_RADIUS_KM,
       );
+      setResults(nearby);
+      if (nearby.length === 0) {
+        setError("No churches found near you. Search by name, city or postcode instead.");
+      }
     } catch (err) {
       setError(
         apiErrorMessage(err, "Couldn't find churches near you right now."),
@@ -122,8 +128,7 @@ export default function SelectChurchScreen() {
           why a longer results list just overflowed off-screen with no way
           to scroll to it. Wrapped the whole body in a single ScrollView,
           same pattern used on every other screen in this app. */}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
+      <FormScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         <Stack paddingHorizontal={20} paddingTop={20}>
@@ -151,9 +156,8 @@ export default function SelectChurchScreen() {
 
             <Stack marginHorizontal={8} horizontal alignItems="center" gap={10}>
               <StyledForm flex={1} gap={8} avoidKeyboard={false}>
-                <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
-                  leftIcon={<Icon e="🔍" />}
+                <FormInput
+                  leftIcon={<Icon name="search" size={15} color={COLORS.inkSoft} />}
                   placeholder="Church, city or postcode"
                   value={query}
                   onChangeText={setQuery}
@@ -345,7 +349,7 @@ export default function SelectChurchScreen() {
             </Stack>
           </Animated.View>
         </Stack>
-      </ScrollView>
+      </FormScrollView>
 
       <Popup
         visible={filterOpen}

@@ -8,12 +8,13 @@ import { useNotificationPermissionStatus } from "../../src/notifications/use-not
 import { COLORS , isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_SOFT } from "../../src/theme/shadows";
 
-const STATUS_COPY = {
+// A function, so the colours are read after the theme is applied.
+const statusCopy = () => ({
   granted: { label: "Notifications are on", tone: COLORS.sage, bg: COLORS.sageSoft, icon: "bell" as const },
   undetermined: { label: "Not yet requested", tone: COLORS.inkSoft, bg: COLORS.chrome, icon: "bell" as const },
   denied: { label: "Notifications are off", tone: COLORS.error, bg: COLORS.errorLight, icon: "bell-off" as const },
   loading: { label: "Checking…", tone: COLORS.inkSoft, bg: COLORS.chrome, icon: "bell" as const },
-};
+});
 
 /**
  * Settings > Notifications - device notification permission status.
@@ -24,7 +25,7 @@ const STATUS_COPY = {
 export default function NotificationsScreen() {
   const { status } = useNotificationPermissionStatus();
 
-  const copy = STATUS_COPY[status];
+  const copy = statusCopy()[status];
 
   return (
     <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>

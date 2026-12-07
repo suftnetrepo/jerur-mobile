@@ -5,7 +5,6 @@ import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledScrollView,
-  StyledTextInput,
   Stack,
   Popup,
   StyledSpacer,
@@ -17,21 +16,11 @@ import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { useFellowship } from "../../src/hooks/useChurchData";
 import { FellowshipSkeleton } from "../../src/components/skeleton";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
+import { mapLink } from "../../src/lib/links";
+import { COLORS, isDarkTheme, ICON_TONES } from "../../src/theme/colors";
 import { SHADOW_CARD, SHADOW_CHIP } from "../../src/theme/shadows";
 import { ScalePressable } from "../../src/components/ScalePressable";
-
-// ── Per-card accent palette — cycles by index ────────────────────────────────
-const CARD_ACCENTS = [
-  { pale: "#FFF3E0", accent: "#F97316" },
-  { pale: "#EEF2FF", accent: "#4F6BF6" },
-  { pale: "#ECFDF5", accent: "#10B981" },
-  { pale: "#F5F3FF", accent: "#8B5CF6" },
-  { pale: "#FEF2F2", accent: "#EF4444" },
-  { pale: "#F0FDF4", accent: "#16A34A" },
-  { pale: "#FFF1F2", accent: "#F43F5E" },
-  { pale: "#FFFBEB", accent: "#D97706" },
-] as const;
+import { FormInput, KeyboardAwareView } from "../../src/components/forms";
 
 export default function FellowshipScreen() {
   return (
@@ -74,15 +63,8 @@ function FellowshipScreenContent() {
   }, [active, query, cityFilter]);
 
   function openInMaps(group: (typeof active)[0]) {
-    const coords = group.location?.coordinates;
-    if (coords) {
-      const [lng, lat] = coords;
-      Linking.openURL(`https://maps.google.com/?q=${lat},${lng}`);
-    } else if (group.addressLine1) {
-      Linking.openURL(
-        `https://maps.google.com/?q=${encodeURIComponent(`${group.addressLine1}, ${group.town ?? ""}`)}`,
-      );
-    }
+    const url = mapLink({ ...group, coordinates: group.location?.coordinates });
+    if (url) Linking.openURL(url);
   }
 
   return (
@@ -124,10 +106,9 @@ function FellowshipScreenContent() {
         {/* Search + Filter row */}
         <Stack horizontal alignItems="center" gap={10}>
           <Stack flex={1}>
-            <StyledTextInput
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               variant="outline"
-              placeholder="Search fellowships (e.g. Manchester)"
+              placeholder="Search fellowships"
               leftIcon={<Icon name="search" size={15} color={COLORS.inkSoft} />}
               value={query}
               onChangeText={setQuery}
@@ -182,123 +163,126 @@ function FellowshipScreenContent() {
         )}
       </Stack>
 
-      <StyledScrollView
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingBottom: 32,
-        }}
-      >
-        {isLoading && !groups ? (
-          <FellowshipSkeleton />
-        ) : (
-          <Stack gap={14}>
-            {filtered.length === 0 && (
-              <Text
-                fontSize={14}
-                color={COLORS.inkSoft}
-                textAlign="center"
-                paddingVertical={32}
-              >
-                No fellowship groups match your search.
-              </Text>
-            )}
-            {filtered.map((group, i) => {
-              const tone = CARD_ACCENTS[i % CARD_ACCENTS.length];
-              const address = [group.addressLine1, group.postcode]
-                .filter(Boolean)
-                .join(", ");
-
-              return (
-                <ScalePressable
-                  key={group._id ?? i}
-                  onPress={() => openInMaps(group)}
+      <KeyboardAwareView>
+        <StyledScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: 32,
+          }}
+        >
+          {isLoading && !groups ? (
+            <FellowshipSkeleton />
+          ) : (
+            <Stack gap={14}>
+              {filtered.length === 0 && (
+                <Text
+                  fontSize={14}
+                  color={COLORS.inkSoft}
+                  textAlign="center"
+                  paddingVertical={32}
                 >
-                  <Stack
-                    backgroundColor={COLORS.white}
-                    borderRadius={16}
-                    padding={16}
-                    horizontal
-                    alignItems="center"
-                    gap={14}
+                  No fellowship groups match your search.
+                </Text>
+              )}
+              {filtered.map((group, i) => {
+                const tone = ICON_TONES[i % ICON_TONES.length];
+                const address = [group.addressLine1, group.postcode]
+                  .filter(Boolean)
+                  .join(", ");
 
+                return (
+                  <ScalePressable
+                    key={group._id ?? i}
+                    onPress={() => openInMaps(group)}
                   >
-                    {/* Content */}
-                    <Stack flex={1} gap={3}>
-                      {/* Left circle icon */}
-                      <Stack horizontal alignItems="center" gap={5}>
-                        <StyledShape
-                          size={32}
-                          cycle
-                          backgroundColor={tone.pale}
-                          alignItems="center"
-                          justifyContent="center"
-                          flexShrink={0}
-                        >
-                          <Icon name="home" size={16} color={tone.accent} />
-                        </StyledShape>
-                        <Text
-                          variant="subtitle"
-                          fontWeight="800"
-                          color={COLORS.ink}
-                          style={{ lineHeight: 22 }}
-                        >
-                          {group.name}
-                        </Text>
-                      </Stack>
-
-                      {address ? (
-                        <Stack
-                          horizontal
-                          alignItems="flex-start"
-                          marginHorizontal={8}
-                          gap={6}
-                          marginTop={2}
-                        >
-                          <Icon
-                            name="map-pin"
-                            size={12}
-                            color={COLORS.inkSoft}
-                            style={{ marginTop: 2 }}
-                          />
-                          <Text
-                            fontSize={12.5}
-                            color={COLORS.inkSoft}
-                            style={{ flex: 1, lineHeight: 18 }}
-                          >
-                            {address}
-                          </Text>
-                        </Stack>
-                      ) : null}
-                      {group.mobile ? (
-                        <Stack   marginHorizontal={8} horizontal alignItems="center" gap={6}>
-                          <Icon name="phone" size={12} color={COLORS.inkSoft} />
-                          <Text fontSize={12.5} color={COLORS.inkSoft}>
-                            {group.mobile}
-                          </Text>
-                        </Stack>
-                      ) : null}
-                    </Stack>
-
-                    {/* Right: map pin button + chevron */}
                     <Stack
+                      backgroundColor={COLORS.white}
+                      borderRadius={16}
+                      padding={16}
                       horizontal
                       alignItems="center"
-                      gap={6}
-                      flexShrink={0}
+                      gap={14}
+
                     >
-                      <Icon
-                        name="chevron-right"
-                        size={16}
-                        color={COLORS.inkSoft}
-                      />
+                      {/* Content */}
+                      <Stack flex={1} gap={3}>
+                        {/* Left circle icon */}
+                        <Stack horizontal alignItems="center" gap={5}>
+                          <StyledShape
+                            size={32}
+                            cycle
+                            backgroundColor={tone.bg}
+                            alignItems="center"
+                            justifyContent="center"
+                            flexShrink={0}
+                          >
+                            <Icon name="home" size={16} color={tone.fg} />
+                          </StyledShape>
+                          <Text
+                            variant="subtitle"
+                            fontWeight="800"
+                            color={COLORS.ink}
+                            style={{ lineHeight: 22 }}
+                          >
+                            {group.name}
+                          </Text>
+                        </Stack>
+
+                        {address ? (
+                          <Stack
+                            horizontal
+                            alignItems="flex-start"
+                            marginHorizontal={8}
+                            gap={6}
+                            marginTop={2}
+                          >
+                            <Icon
+                              name="map-pin"
+                              size={12}
+                              color={COLORS.inkSoft}
+                              style={{ marginTop: 2 }}
+                            />
+                            <Text
+                              fontSize={12.5}
+                              color={COLORS.inkSoft}
+                              style={{ flex: 1, lineHeight: 18 }}
+                            >
+                              {address}
+                            </Text>
+                          </Stack>
+                        ) : null}
+                        {group.mobile ? (
+                          <Stack   marginHorizontal={8} horizontal alignItems="center" gap={6}>
+                            <Icon name="phone" size={12} color={COLORS.inkSoft} />
+                            <Text fontSize={12.5} color={COLORS.inkSoft}>
+                              {group.mobile}
+                            </Text>
+                          </Stack>
+                        ) : null}
+                      </Stack>
+
+                      {/* Right: map pin button + chevron */}
+                      <Stack
+                        horizontal
+                        alignItems="center"
+                        gap={6}
+                        flexShrink={0}
+                      >
+                        <Icon
+                          name="chevron-right"
+                          size={16}
+                          color={COLORS.inkSoft}
+                        />
+                      </Stack>
                     </Stack>
-                  </Stack>
-                </ScalePressable>
-              );
-            })}
-          </Stack>
-        )}
-      </StyledScrollView>
+                  </ScalePressable>
+                );
+              })}
+            </Stack>
+          )}
+        </StyledScrollView>
+      </KeyboardAwareView>
 
       {/* City Filter Popup */}
       <Popup

@@ -18,11 +18,10 @@ export function FormSubmitButton({
       loading={loading}
       disabled={loading}
       backgroundColor={COLORS.gold}
-  
       borderColor={COLORS.gold}
       onPress={onPress}
     >
-      <StyledButton.Text color={COLORS.indigo} fontWeight="700">
+      <StyledButton.Text color={COLORS.onAccent} fontWeight="700">
         {loading ? loadingLabel : label}
       </StyledButton.Text>
     </StyledButton>

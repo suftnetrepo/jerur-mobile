@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { EXPECTED_HYMNS, assertReleaseContent, verifyReleaseContent } from "../scripts/verify-release-content.mjs";
+import { EXPECTED_HYMNS, assertReleaseContent, verifyReleaseContent, verifyReleaseEnv } from "../scripts/verify-release-content.mjs";
 
 const ROOT = path.resolve(".");
 const hymnsPresent = JSON.parse(fs.readFileSync(path.join(ROOT, "src/hymns/data/index.json"), "utf8")).length === EXPECTED_HYMNS;
@@ -62,4 +62,18 @@ test("metro.config.js runs the guard for production bundles only", () => {
   assert.equal(isProductionBundle(["node", "expo", "export", "--dev"]), false);
   assert.equal(isProductionBundle(["node", "expo", "start", "--dev-client"]), false);
   assert.equal(isProductionBundle(["node", "expo", "run:ios"]), false);
+});
+
+test("production server addresses are accepted, development and malformed ones refused", () => {
+  const good = { EXPO_PUBLIC_JERUR_BASE_URL: "https://jerur.com/api", EXPO_PUBLIC_CHURCH_SITE_URL: "https://winnerschapelpeterborough.org" };
+  assert.deepEqual(verifyReleaseEnv(good), []);
+  for (const bad of [
+    { EXPO_PUBLIC_JERUR_BASE_URL: "http://localhost:8787/api" },
+    { EXPO_PUBLIC_JERUR_BASE_URL: "https://192.168.1.74/api" },
+    { EXPO_PUBLIC_JERUR_BASE_URL: "https://jerur.com" },
+    { EXPO_PUBLIC_CHURCH_SITE_URL: "https://jerur.com/api" }, // the client appends /api itself
+    { EXPO_PUBLIC_CHURCH_SITE_URL: "" },
+  ]) {
+    assert.equal(verifyReleaseEnv({ ...good, ...bad }).length, 1, JSON.stringify(bad));
+  }
 });

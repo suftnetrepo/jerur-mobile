@@ -1,6 +1,12 @@
-export const THEME_IDS = ["classic", "ocean", "forest", "royal", "rose", "midnight", "dark"] as const;
+/**
+ * The app's two themes. The same two values are the whole contract with the
+ * backend (jerur-next constants/mobileThemes.js, Church.theme_id).
+ */
+export const THEME_NAMES = ["light", "dark"] as const;
 
-export type ThemeId = (typeof THEME_IDS)[number];
+export type ThemeName = (typeof THEME_NAMES)[number];
+
+export const DEFAULT_THEME: ThemeName = "light";
 
 export type AppColors = {
   ink: string;
@@ -26,131 +32,73 @@ export type AppColors = {
   border: string;
   white: string;
   onPrimary: string;
+  /** Text and icons on a gold surface. */
+  onAccent: string;
   error: string;
   errorLight: string;
 };
 
-export type ThemeDefinition = {
-  id: ThemeId;
-  label: string;
-  description: string;
-  icon: string;
-  preview: readonly [string, string, string];
-  colors: AppColors;
-};
-
-export const DEFAULT_THEME_ID: ThemeId = "classic";
-
-const shared = {
-  white: "#FFFFFF",
-  onPrimary: "#FFFFFF",
-  error: "#DC2626",
-  errorLight: "#FEF2F2",
-} as const;
-
-export const THEMES: Record<ThemeId, ThemeDefinition> = {
-  classic: {
-    id: "classic",
-    label: "Classic",
-    description: "Warm, refined and familiar — the original church experience.",
-    icon: "star",
-    preview: ["#1B2340", "#D9A441", "#FCFBF7"],
-    colors: {
+export const THEMES: Record<ThemeName, AppColors> = {
+  light: {
       ink: "#211F1C", inkSoft: "#6B675E", inkSoftest: "#A39D92", inkDeep: "#4B453A",
       paper: "#FCFBF7", paperAlt: "#F2ECDE", paperAltSoft: "#E9E6E1", paperSoft: "#F9F7F2",
       paperSoftest: "#FDFCF9", paperWarm: "#FDF9F2", chrome: "#F1F2F6", chromeBorder: "#E4E6EE",
       indigo: "#1B2340", indigoDeep: "#12172A", gold: "#D9A441", goldDeep: "#8C6420",
       goldPale: "#F4E3C1", goldSoft: "#F3EADF", sage: "#5E7052", sageSoft: "#E6EBDD",
-      border: "rgba(33,31,28,0.12)", ...shared,
-    },
+      border: "rgba(33,31,28,0.12)",
+      white: "#FFFFFF", onPrimary: "#FFFFFF", onAccent: "#1B2340", error: "#DC2626", errorLight: "#FEF2F2",
   },
-  ocean: {
-    id: "ocean", label: "Ocean", icon: "droplet",
-    description: "Calm blues and fresh cyan accents for a welcoming feel.",
-    preview: ["#0369A1", "#06B6D4", "#F4FAFC"],
-    colors: {
-      ink: "#172A3A", inkSoft: "#5E7282", inkSoftest: "#93A5B2", inkDeep: "#25465D",
-      paper: "#F8FCFD", paperAlt: "#E4F3F7", paperAltSoft: "#DCECF1", paperSoft: "#F4FAFC",
-      paperSoftest: "#FBFEFF", paperWarm: "#F1FAFC", chrome: "#EEF5F8", chromeBorder: "#DCE8ED",
-      indigo: "#0369A1", indigoDeep: "#075985", gold: "#06B6D4", goldDeep: "#0E7490",
-      goldPale: "#CFFAFE", goldSoft: "#E6F8FB", sage: "#0F766E", sageSoft: "#CCFBF1",
-      border: "rgba(3,105,161,0.14)", ...shared,
-    },
-  },
-  forest: {
-    id: "forest", label: "Forest", icon: "feather",
-    description: "Natural greens and soft neutrals inspired by growth.",
-    preview: ["#166534", "#84A98C", "#F7FAF5"],
-    colors: {
-      ink: "#203126", inkSoft: "#647268", inkSoftest: "#9AA59C", inkDeep: "#354A3B",
-      paper: "#FAFCF8", paperAlt: "#E8F0E4", paperAltSoft: "#E0E9DC", paperSoft: "#F7FAF5",
-      paperSoftest: "#FCFEFB", paperWarm: "#F6FAF3", chrome: "#F0F4EF", chromeBorder: "#DFE7DC",
-      indigo: "#166534", indigoDeep: "#14532D", gold: "#84A98C", goldDeep: "#3F6849",
-      goldPale: "#DCF0D7", goldSoft: "#ECF5E9", sage: "#4D7C57", sageSoft: "#E0F0DD",
-      border: "rgba(22,101,52,0.14)", ...shared,
-    },
-  },
-  royal: {
-    id: "royal", label: "Royal", icon: "award",
-    description: "Rich indigo and violet tones with a premium character.",
-    preview: ["#5B21B6", "#A78BFA", "#F8F7FC"],
-    colors: {
-      ink: "#29223A", inkSoft: "#6D647D", inkSoftest: "#A198AF", inkDeep: "#463B5C",
-      paper: "#FBFAFD", paperAlt: "#EEE9F8", paperAltSoft: "#E7E1F2", paperSoft: "#F8F7FC",
-      paperSoftest: "#FDFCFF", paperWarm: "#F9F6FD", chrome: "#F2F0F7", chromeBorder: "#E5E1ED",
-      indigo: "#5B21B6", indigoDeep: "#3B0764", gold: "#A78BFA", goldDeep: "#6D28D9",
-      goldPale: "#EDE9FE", goldSoft: "#F3EFFF", sage: "#7C3AED", sageSoft: "#EDE9FE",
-      border: "rgba(91,33,182,0.14)", ...shared,
-    },
-  },
-  rose: {
-    id: "rose", label: "Rose", icon: "heart",
-    description: "Warm rose accents balanced by light, graceful surfaces.",
-    preview: ["#BE185D", "#FDA4AF", "#FFF8FA"],
-    colors: {
-      ink: "#35232A", inkSoft: "#78636B", inkSoftest: "#AA969D", inkDeep: "#563B45",
-      paper: "#FFFBFC", paperAlt: "#F9E7EC", paperAltSoft: "#F3DFE5", paperSoft: "#FFF8FA",
-      paperSoftest: "#FFFCFD", paperWarm: "#FFF6F8", chrome: "#F8F1F3", chromeBorder: "#EEDFE4",
-      indigo: "#BE185D", indigoDeep: "#831843", gold: "#FB7185", goldDeep: "#BE123C",
-      goldPale: "#FFE4E6", goldSoft: "#FFF0F2", sage: "#9D174D", sageSoft: "#FCE7F3",
-      border: "rgba(190,24,93,0.13)", ...shared,
-    },
-  },
-  midnight: {
-    id: "midnight", label: "Midnight", icon: "moon",
-    description: "Deep navy accents with crisp cyan and polished light surfaces.",
-    preview: ["#111827", "#22D3EE", "#F5F7FA"],
-    colors: {
-      ink: "#161D2A", inkSoft: "#626E7F", inkSoftest: "#97A1AF", inkDeep: "#303B4B",
-      paper: "#FAFBFC", paperAlt: "#E8EDF3", paperAltSoft: "#E0E6ED", paperSoft: "#F5F7FA",
-      paperSoftest: "#FDFEFF", paperWarm: "#F5F8FA", chrome: "#EEF1F5", chromeBorder: "#DDE3EA",
-      indigo: "#111827", indigoDeep: "#030712", gold: "#22D3EE", goldDeep: "#0E7490",
-      goldPale: "#CFFAFE", goldSoft: "#E7FAFD", sage: "#6366F1", sageSoft: "#E0E7FF",
-      border: "rgba(17,24,39,0.14)", ...shared,
-    },
-  },
+  // Navy and warm neutrals with the same gold as Light. `indigo` is the
+  // primary action colour: here a deeper gold, legible both as text on navy
+  // and behind white button labels.
   dark: {
-    id: "dark", label: "Dark", icon: "circle",
-    description: "A true dark appearance with teal highlights and elevated surfaces.",
-    preview: ["#08141A", "#18B7B2", "#17262D"],
-    colors: {
-      ink: "#F3F7F8", inkSoft: "#A9BBC1", inkSoftest: "#71868E", inkDeep: "#D6E2E5",
-      paper: "#0D1B21", paperAlt: "#17282F", paperAltSoft: "#1C3038", paperSoft: "#08141A",
-      paperSoftest: "#112128", paperWarm: "#102229", chrome: "#17262D", chromeBorder: "#3B5660",
-      indigo: "#18B7B2", indigoDeep: "#0E817E", gold: "#52D7D2", goldDeep: "#75E4DF",
-      goldPale: "#163D3E", goldSoft: "#102F31", sage: "#73C7A1", sageSoft: "#17372D",
-      border: "rgba(218,236,240,0.14)", white: "#122229", onPrimary: "#FFFFFF",
+      ink: "#F4F3EF", inkSoft: "#B6B9C8", inkSoftest: "#7C8199", inkDeep: "#DEDFE8",
+      paper: "#12172A", paperAlt: "#1E2540", paperAltSoft: "#252D4B", paperSoft: "#0C1020",
+      paperSoftest: "#161C31", paperWarm: "#171C30", chrome: "#1C2239", chromeBorder: "#3A4364",
+      indigo: "#A87F30", indigoDeep: "#232C52", gold: "#D9A441", goldDeep: "#EBC16B",
+      goldPale: "#3B311D", goldSoft: "#2B2519", sage: "#9DBB8A", sageSoft: "#222F24",
+      border: "rgba(226,228,240,0.14)", white: "#181E34", onPrimary: "#FFFFFF", onAccent: "#12172A",
       error: "#FF8178", errorLight: "#3A2021",
-    },
   },
 };
 
-export const THEME_LIST = THEME_IDS.map((id) => THEMES[id]);
+/** The choices in Settings > Appearance. */
+export const THEME_OPTIONS = [
+  { name: "light", label: "Light", icon: "sun", description: "Warm, bright surfaces." },
+  { name: "dark", label: "Dark", icon: "moon", description: "Navy surfaces with gold highlights." },
+] as const;
 
-export function isThemeId(value: unknown): value is ThemeId {
-  return typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
+export function isThemeName(value: unknown): value is ThemeName {
+  return value === "light" || value === "dark";
 }
 
-export function resolveThemeId(value: unknown): ThemeId {
-  return isThemeId(value) ? value : DEFAULT_THEME_ID;
+/**
+ * The member's own choice, else the church's default, else Light. The
+ * device's system appearance plays no part.
+ */
+export function resolveTheme(preference: ThemeName | null, churchTheme: unknown): ThemeName {
+  return preference ?? (isThemeName(churchTheme) ? churchTheme : DEFAULT_THEME);
+}
+
+/**
+ * Whether startup should still hold the splash screen for the church's default
+ * theme. Only the first answer counts: react-query reports a retry after a
+ * failed fetch as loading again, and waiting on that kept an offline app on
+ * the splash screen for good.
+ */
+export function awaitingChurchTheme(state: {
+  preference: ThemeName | null;
+  settingsFetched: boolean;
+  timedOut: boolean;
+}): boolean {
+  return state.preference === null && !state.settingsFetched && !state.timedOut;
+}
+
+/**
+ * A saved preference. Earlier versions offered more themes (classic, ocean,
+ * forest, ...); any of those becomes Light.
+ */
+export function readStoredTheme(value: string | null): ThemeName | null {
+  if (!value) return null;
+  return isThemeName(value) ? value : DEFAULT_THEME;
 }

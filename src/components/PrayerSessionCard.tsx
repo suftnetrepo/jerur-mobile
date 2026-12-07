@@ -1,6 +1,7 @@
 import { Linking } from "react-native";
 import { Feather as Icon } from "@expo/vector-icons";
-import { Stack } from "fluent-styles";
+import { Stack, useToast } from "fluent-styles";
+import { webLink } from "../lib/links";
 import { Text } from "./text";
 import { PrayerReminderControl } from "./PrayerReminderControl";
 import { ScalePressable } from "./ScalePressable";
@@ -30,12 +31,15 @@ export function PrayerSessionCard({
   onSetReminder: (meeting: RegularService, offsetMinutes: number) => Promise<SetReminderResult>;
   onRemoveReminder: (meeting: RegularService) => Promise<void>;
 }) {
+  const toast = useToast();
   const remoteLink = meeting.remote && meeting.remote_link?.trim() ? meeting.remote_link.trim() : null;
 
   function joinOnline() {
     if (!remoteLink) return;
-    const url = /^https?:\/\//i.test(remoteLink) ? remoteLink : `https://${remoteLink}`;
-    Linking.openURL(url);
+    const url = webLink(remoteLink);
+    const failed = () => toast.error("Couldn't open the meeting link.");
+    if (!url) return failed();
+    Linking.openURL(url).catch(failed);
   }
 
   return (

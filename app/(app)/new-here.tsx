@@ -10,15 +10,19 @@ import { Text } from "../../src/components/text";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { Platform } from "react-native";
 import { COLORS , isDarkTheme } from "../../src/theme/colors";
+import { useRegularServices } from "../../src/hooks/useChurchData";
+import { serviceTimesAnswer } from "../../src/lib/service-days";
+
+const SERVICE_TIMES_QUESTION = "What are the service times?";
 
 const FAQ = [
   {
     q: "How long are the services?",
-    a: "Our Sunday and midweek services usually last around 90 minutes. We encourage you to arrive a little early so you have time to settle in before the service begins.",
+    a: "Start and finish times for each service are listed under \"What are the service times?\". We encourage you to arrive a little early so you have time to settle in before the service begins.",
   },
   {
-    q: "What are the service times?",
-    a: "We meet every Sunday at 9:00 AM and 11:00 AM. Our midweek service takes place every Wednesday at 7:00 PM.",
+    q: SERVICE_TIMES_QUESTION,
+    a: "", // filled from the church's live schedule
   },
   {
     q: "What should I expect on my first visit?",
@@ -79,6 +83,9 @@ export default function NewHereScreen() {
 }
 
 function NewHereScreenContent() {
+  const { data: services } = useRegularServices();
+  const serviceTimes = serviceTimesAnswer(services);
+
   return (
     <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <ThemeHeader
@@ -139,7 +146,7 @@ function NewHereScreenContent() {
                 color={COLORS.inkSoft}
                 style={{ padding: 14, lineHeight: 20 }}
               >
-                {item.a}
+                {item.q === SERVICE_TIMES_QUESTION ? serviceTimes : item.a}
               </Text>
             </Collapse>
           ))}

@@ -3,15 +3,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledScrollView,
   StyledForm,
-  StyledTextInput,
   StyledPressable,
   Stack,
   useToast,
   useNotification,
   useDialogue,
-  type StyledTextInputHandle,
 } from "fluent-styles";
 import { Text } from "../../src/components/text";
 import { useMemberSession } from "../../src/member/MemberSessionContext";
@@ -19,9 +16,10 @@ import { AppBackHeader } from "../../src/components/AppBackHeader";
 import { FormSubmitButton } from "../../src/components/FormSubmitButton";
 import { AccountSkeleton } from "../../src/components/skeleton";
 import { apiErrorMessage, apiErrorCode } from "../../src/api/client";
-import { KeyboardAvoidingView, Platform } from "react-native";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
+import { Platform } from "react-native";
+import { COLORS, isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD, SHADOW_SOFT } from "../../src/theme/shadows";
+import { FormInput, FormScrollView, type FormInputHandle } from "../../src/components/forms";
 
 export default function AccountScreen() {
   const { member, isLoading, logout, deleteAccount } = useMemberSession();
@@ -54,21 +52,9 @@ export default function AccountScreen() {
   return (
     <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="Account" />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={0}
+      <FormScrollView
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 }}
       >
-        <StyledScrollView
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: 20,
-            paddingTop: 14,
-            paddingBottom: Platform.OS === "android" ? 140 : 80,
-          }}
-        >
         {isLoading ? (
           <AccountSkeleton />
         ) : member ? (
@@ -91,8 +77,7 @@ export default function AccountScreen() {
             </Stack>
           </Stack>
         )}
-        </StyledScrollView>
-      </KeyboardAvoidingView>
+      </FormScrollView>
     </StyledPage>
   );
 }
@@ -125,6 +110,7 @@ function LoggedInView({
         confirmLabel: "Delete",
         cancelLabel: "Cancel",
         destructive: true,
+        theme: isDarkTheme ? "dark" : "light",
       });
       if (!firstConfirmed) return;
 
@@ -134,6 +120,7 @@ function LoggedInView({
         confirmLabel: "Delete",
         cancelLabel: "Keep",
         destructive: true,
+        theme: isDarkTheme ? "dark" : "light",
       });
       if (!finalConfirmed) return;
 
@@ -288,18 +275,17 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
 
   // Imperative refs purely so a failed validation can call .focus() on the
   // exact field that failed — StyledForm.Input doesn't forward refs (its
-  // type declares no ref support), so these fields use StyledTextInput
-  // directly instead (what StyledForm.Input renders under the hood anyway,
-  // same props, same look) rather than losing focus-management entirely.
-  const identifierRef = useRef<StyledTextInputHandle>(null);
-  const loginPinRef = useRef<StyledTextInputHandle>(null);
-  const firstNameRef = useRef<StyledTextInputHandle>(null);
-  const lastNameRef = useRef<StyledTextInputHandle>(null);
-  const mobileRef = useRef<StyledTextInputHandle>(null);
-  const emailRef = useRef<StyledTextInputHandle>(null);
-  const pinRef = useRef<StyledTextInputHandle>(null);
-  const forgotIdentifierRef = useRef<StyledTextInputHandle>(null);
-  const forgotPinRef = useRef<StyledTextInputHandle>(null);
+  // type declares no ref support), so these fields use FormInput,
+  // which accepts a ref, rather than losing focus-management entirely.
+  const identifierRef = useRef<FormInputHandle>(null);
+  const loginPinRef = useRef<FormInputHandle>(null);
+  const firstNameRef = useRef<FormInputHandle>(null);
+  const lastNameRef = useRef<FormInputHandle>(null);
+  const mobileRef = useRef<FormInputHandle>(null);
+  const emailRef = useRef<FormInputHandle>(null);
+  const pinRef = useRef<FormInputHandle>(null);
+  const forgotIdentifierRef = useRef<FormInputHandle>(null);
+  const forgotPinRef = useRef<FormInputHandle>(null);
 
   function switchMode(next: "login" | "register" | "forgot") {
     setMode(next);
@@ -395,7 +381,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
             switchMode("login");
             setLoginForm((f) => ({ ...f, identifier: isEmail ? registerForm.email.trim() : registerForm.mobile.trim() }));
           },
-          theme: "light",
+          theme: isDarkTheme ? "dark" : "light",
         });
       } else {
         toast.error(apiErrorMessage(err, "Registration failed. Please try again."));
@@ -454,8 +440,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
         </Text>
 
         <StyledForm gap={16} avoidKeyboard={false}>
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             ref={forgotIdentifierRef}
             label="Phone or email"
             autoCapitalize="none"
@@ -467,8 +452,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
             error={!!forgotErrors.identifier}
             errorMessage={forgotErrors.identifier}
           />
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             ref={forgotPinRef}
             label="New PIN (4–6 digits)"
             secureTextEntry
@@ -534,8 +518,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
 
       {mode === "login" ? (
         <StyledForm gap={16} avoidKeyboard={false}>
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             ref={identifierRef}
             label="Phone or email"
             autoCapitalize="none"
@@ -547,8 +530,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
             error={!!loginErrors.identifier}
             errorMessage={loginErrors.identifier}
           />
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             ref={loginPinRef}
             label="PIN"
             secureTextEntry
@@ -581,8 +563,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
         </StyledForm>
       ) : (
         <StyledForm gap={16} avoidKeyboard={false}>
-           <StyledTextInput
-              colors={FORM_FIELD_COLORS}
+           <FormInput
               ref={firstNameRef}
               label="First name"
               value={registerForm.first_name}
@@ -594,8 +575,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
               errorMessage={registerErrors.first_name}
               returnKeyType="next"
             />
-            <StyledTextInput
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               ref={lastNameRef}
               label="Last name"
               value={registerForm.last_name}
@@ -607,8 +587,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
               errorMessage={registerErrors.last_name}
               returnKeyType="next"
             />
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             ref={mobileRef}
             label="Phone"
             keyboardType="phone-pad"
@@ -621,8 +600,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
             errorMessage={registerErrors.mobile}
               returnKeyType="next"
           />
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             ref={emailRef}
             label="Email (optional if phone provided)"
             keyboardType="email-address"
@@ -636,8 +614,7 @@ function AuthForms({ onAuthenticated }: { onAuthenticated: () => void }) {
             errorMessage={registerErrors.email}
               returnKeyType="next"
           />
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             ref={pinRef}
             label="Choose a PIN (4–6 digits)"
             secureTextEntry

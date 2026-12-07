@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledScrollView,
   StyledCard,
   StyledForm,
   Stack,
@@ -14,10 +13,11 @@ import { ScalePressable } from "../../../src/components/ScalePressable";
 import { FormSubmitButton } from "../../../src/components/FormSubmitButton";
 import { useSettings } from "../../../src/hooks/useChurchData";
 import { openChurchEmailDraft } from "../../../src/lib/church-email";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../../src/theme/colors";
+import { COLORS, isDarkTheme } from "../../../src/theme/colors";
 import { SHADOW_SOFT, SHADOW_CARD } from "../../../src/theme/shadows";
 import { AppBackHeader } from "../../../src/components/AppBackHeader";
 import { useFadeUp } from "../../../src/hooks/useFadeUp";
+import { FormInput, FormScrollView, FormMessage } from "../../../src/components/forms";
 
 const CAMPUSES = [
   { label: "Birmingham Campus", dates: "5th – 10th August" },
@@ -65,7 +65,7 @@ function WofbiScreenContent() {
     setIsPending(true);
     try {
       await openChurchEmailDraft({
-        recipient: settings?.support_email || settings?.email,
+        recipients: [settings?.support_email, settings?.email],
         subject: `WOFBI registration — ${form.firstName} ${form.lastName}`,
         heading:
           "A new WOFBI registration has been prepared for the church team.",
@@ -92,7 +92,7 @@ function WofbiScreenContent() {
     <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="WOFBI" />
 
-      <StyledScrollView
+      <FormScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: 24,
@@ -324,7 +324,7 @@ function WofbiScreenContent() {
                       <Text
                         fontSize={12}
                         fontWeight="800"
-                        color={selected ? COLORS.onPrimary : COLORS.inkSoft}
+                        color={selected ? COLORS.onAccent : COLORS.inkSoft}
                       >
                         {String(index + 1).padStart(2, "0")}
                       </Text>
@@ -375,7 +375,7 @@ function WofbiScreenContent() {
                       }
                     >
                       {selected && (
-                        <Icon name="check" size={15} color={COLORS.onPrimary} />
+                        <Icon name="check" size={15} color={COLORS.onAccent} />
                       )}
                     </Stack>
                   </Stack>
@@ -480,22 +480,9 @@ function WofbiScreenContent() {
                 </Stack>
               )}
 
-              {error && (
-                <Stack
-                  backgroundColor={COLORS.errorLight}
-                  borderRadius={12}
-                  padding={14}
-                  marginBottom={16}
-                >
-                  <Text variant="label" fontSize={13} color={COLORS.error}>
-                    {error}
-                  </Text>
-                </Stack>
-              )}
 
               <StyledForm gap={14} avoidKeyboard={false}>
-                <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
+                <FormInput
                   label="Email"
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -503,28 +490,24 @@ function WofbiScreenContent() {
                   onChangeText={(v) => setForm((f) => ({ ...f, email: v }))}
                 />
 
-                <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
+                <FormInput
                   label="First name"
                   value={form.firstName}
                   onChangeText={(v) => setForm((f) => ({ ...f, firstName: v }))}
-                  style={{ flex: 1 }}
                 />
-                <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
+                <FormInput
                   label="Last name"
                   value={form.lastName}
                   onChangeText={(v) => setForm((f) => ({ ...f, lastName: v }))}
-                  style={{ flex: 1 }}
                 />
-                <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
+                <FormInput
                   label="Phone number"
                   keyboardType="phone-pad"
                   value={form.phone}
                   onChangeText={(v) => setForm((f) => ({ ...f, phone: v }))}
                 />
 
+                {error && <FormMessage tone="error">{error}</FormMessage>}
                 <StyledForm.Actions>
                   <FormSubmitButton
                     label="Submit registration"
@@ -537,7 +520,7 @@ function WofbiScreenContent() {
             </Stack>
           )}
         </Animated.View>
-      </StyledScrollView>
+      </FormScrollView>
     </StyledPage>
   );
 }

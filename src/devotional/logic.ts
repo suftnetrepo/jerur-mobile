@@ -90,6 +90,15 @@ export function getWeekStart(date: Date): Date {
   return start;
 }
 
+/**
+ * The date whose month and year head the week strip: the selected date while
+ * it is on screen. After paging to another week it follows that week (its
+ * Thursday, so the month holding most of those days).
+ */
+export function weekHeadingDate(weekDates: Date[], selectedDate: Date): Date {
+  return weekDates.some((date) => isSameLocalDay(date, selectedDate)) ? selectedDate : weekDates[3];
+}
+
 export function monthProgress(month: number, completedIds: string[]): { completed: number; total: number } {
   const devotionals = getDevotionalsByMonth(month);
   const completedSet = new Set(completedIds);

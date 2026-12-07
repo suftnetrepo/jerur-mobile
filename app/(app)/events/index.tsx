@@ -6,7 +6,6 @@ import {
   StyledScrollView,
   StyledButton,
   StyledForm,
-  Popup,
   Stack,
 } from "fluent-styles";
 import { Text } from "../../../src/components/text";
@@ -17,10 +16,10 @@ import { FormSubmitButton } from "../../../src/components/FormSubmitButton";
 import { EventsSkeleton } from "../../../src/components/skeleton";
 import { useEvents } from "../../../src/hooks/useChurchData";
 import { useEventRegistration } from "../../../src/hooks/useSubmissions";
-import { apiErrorMessage } from "../../../src/api/client";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../../src/theme/colors";
+import { COLORS, isDarkTheme } from "../../../src/theme/colors";
 import { SHADOW_CARD } from "../../../src/theme/shadows";
 import type { ChurchEvent } from "../../../src/api/types";
+import { FormInput, FormMessage, FormSheet } from "../../../src/components/forms";
 
 function formatDate(value?: string) {
   if (!value) return null;
@@ -229,14 +228,14 @@ function EventsScreenContent() {
                         <Text
                           variant="button"
                           fontSize={15}
-                          color={COLORS.ink}
+                          color={COLORS.onAccent}
                         >
                           Register
                         </Text>
                         <Icon
                           name="arrow-right"
                           size={15}
-                          color={COLORS.inkSoft}
+                          color={COLORS.onAccent}
                         />
                       </Stack>
                     </StyledButton>
@@ -282,19 +281,19 @@ function EventRegisterPopup({
     try {
       await mutateAsync({ eventId: event._id ?? "", ...form });
       setSuccess(true);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Registration failed. Please try again."));
+    } catch {
+      // The server's own text ("Error adding event register") is not for members.
+      setError("We couldn't complete your registration. Please check your connection and try again.");
     }
   }
 
   return (
-    <Popup
+    <FormSheet
       visible
       onClose={onClose}
       title="Register"
       subtitle={event.title}
       showClose
-      safeAreaBottom
     >
       <Stack padding={20}>
         {success ? (
@@ -309,44 +308,31 @@ function EventRegisterPopup({
           </Stack>
         ) : (
           <StyledForm gap={14} avoidKeyboard={false}>
-            {error && (
-              <Stack
-                backgroundColor={COLORS.errorLight}
-                borderRadius={8}
-                padding={12}
-              >
-                <Text variant="label" fontSize={13} color={COLORS.error}>
-                  {error}
-                </Text>
-              </Stack>
-            )}
-            <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               label="Full name"
               value={form.name}
               onChangeText={(v) => setForm((f) => ({ ...f, name: v }))}
             />
-            <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               label="Email"
               keyboardType="email-address"
               autoCapitalize="none"
               value={form.email}
               onChangeText={(v) => setForm((f) => ({ ...f, email: v }))}
             />
-            <StyledForm.Input
-              colors={FORM_FIELD_COLORS}
+            <FormInput
               label="Phone (optional)"
               keyboardType="phone-pad"
               value={form.phone}
               onChangeText={(v) => setForm((f) => ({ ...f, phone: v }))}
             />
+            {error && <FormMessage tone="error">{error}</FormMessage>}
             <StyledForm.Actions>
               <FormSubmitButton label="Register" loadingLabel="Registering…" loading={isPending} onPress={handleSubmit} />
             </StyledForm.Actions>
           </StyledForm>
         )}
       </Stack>
-    </Popup>
+    </FormSheet>
   );
 }

@@ -1,4 +1,5 @@
 import { Image, Linking } from "react-native";
+import { mapLink } from "../lib/links";
 import { Feather as Icon } from "@expo/vector-icons";
 import { Stack, StyledPressable, Popup, Loader } from "fluent-styles";
 import { Text } from "./text";
@@ -52,8 +53,7 @@ export function ChurchDetailsSheet({
   const description = church.description?.trim() || null;
   const phone = church.mobile?.trim() || null;
   const email = church.email?.trim() || null;
-  const coordinates = church.address?.location?.coordinates;
-  const hasDirections = !!(coordinates || addressLine1);
+  const directions = mapLink({ ...church.address, coordinates: church.address?.location?.coordinates });
 
   function handleCall() {
     if (!phone) return;
@@ -65,22 +65,14 @@ export function ChurchDetailsSheet({
     Linking.openURL(`mailto:${email}`);
   }
 
-  // Same mapping ChurchResultCard's own Route action already uses — GeoJSON
-  // coordinates are [lng, lat], and only ever fed into the maps URL, never
-  // rendered as text on screen.
   function handleDirections() {
-    if (coordinates) {
-      const [lng, lat] = coordinates;
-      Linking.openURL(`https://maps.google.com/?q=${lat},${lng}`);
-    } else if (addressLine1) {
-      Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(`${addressLine1}, ${town ?? ""}`)}`);
-    }
+    if (directions) Linking.openURL(directions);
   }
 
   const contactActions: ContactAction[] = [
     phone ? { key: "call", icon: "phone", accessibilityLabel: "Call church", onPress: handleCall } : null,
     email ? { key: "email", icon: "mail", accessibilityLabel: "Email church", onPress: handleEmail } : null,
-    hasDirections ? { key: "directions", icon: "map-pin", accessibilityLabel: "Get directions", onPress: handleDirections } : null,
+    directions ? { key: "directions", icon: "map-pin", accessibilityLabel: "Get directions", onPress: handleDirections } : null,
   ].filter((action): action is ContactAction => action !== null);
 
   return (

@@ -12,6 +12,7 @@ import { ContactInfoRow } from "../../src/components/ContactInfoRow";
 import { AboutSkeleton } from "../../src/components/skeleton";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { useDenominations } from "../../src/hooks/useDenominations";
+import { churchRecipient } from "../../src/lib/links";
 import { COLORS , isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD } from "../../src/theme/shadows";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
@@ -36,27 +37,21 @@ export default function AboutScreen() {
   const shortMessage = settings?.short_message?.trim() || null;
   const verse = settings?.verse?.trim() || null;
   const description = settings?.description?.trim() || null;
-  const email = settings?.email?.trim() || null;
+  const email = churchRecipient([settings?.support_email, settings?.email]);
   const mobile = settings?.mobile?.trim() || null;
   const denominationLabel = settings?.denomination
     ? getDenominationLabel(settings.denomination)
     : null;
 
-  // Same canOpenURL-guarded pattern as contact.tsx's handleEmailPress —
-  // a bare Linking.openURL(...) left unhandled surfaces as an "Uncaught
-  // (in promise...)" error instead of a message the member can read.
+  // Awaited and caught, so a device with no mail or phone app shows a
+  // message. No canOpenURL check first: see src/lib/church-email.ts.
   async function handleEmailPress() {
     if (!email) return;
     try {
       const url = `mailto:${email}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        toast.error("No email app is available on this device.");
-        return;
-      }
       await Linking.openURL(url);
     } catch {
-      toast.error("Couldn't open your email app. Please try again.");
+      toast.error("No email app is available on this device.");
     }
   }
 
@@ -65,14 +60,9 @@ export default function AboutScreen() {
     try {
       const dialablePhone = mobile.replace(/[^+\d]/g, "");
       const url = `tel:${dialablePhone}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        toast.error("This device can't make phone calls.");
-        return;
-      }
       await Linking.openURL(url);
     } catch {
-      toast.error("Couldn't start the call. Please try again.");
+      toast.error("This device can't make phone calls.");
     }
   }
 

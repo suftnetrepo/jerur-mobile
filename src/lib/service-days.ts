@@ -38,3 +38,16 @@ export function isServiceDay(days: number[] | null | undefined): boolean {
   if (!days?.length) return false;
   return days.includes(new Date().getDay());
 }
+
+/** One line per service, from the church's own schedule. */
+export function serviceTimesAnswer(
+  services: { title: string; start_time: string; end_time: string; days?: number[] }[] | null | undefined,
+): string {
+  if (!services?.length) return "Please check Service Times in the app, or contact the church, for the current times.";
+  return services
+    .map((service) => {
+      const days = formatServiceDayNames(service.days);
+      return `${service.title.trim()}: ${days ? `${days}, ` : ""}${service.start_time} – ${service.end_time}`;
+    })
+    .join("\n");
+}

@@ -35,7 +35,7 @@ const queryClient = new QueryClient({
 
 function RouteGuard({ children }: { children: ReactNode }) {
   const { church, isLoading } = useSelectedChurch();
-  const { activeThemeId, isLoading: themeLoading } = useMobileTheme();
+  const { theme, isLoading: themeLoading } = useMobileTheme();
   const segments = useSegments() as string[];
   const router = useRouter();
 
@@ -63,9 +63,8 @@ function RouteGuard({ children }: { children: ReactNode }) {
   }, [church, isLoading, segments, router]);
 
   useEffect(() => {
-    const isDarkTheme = activeThemeId === "dark";
-    StatusBar.setBarStyle(isDarkTheme ? "light-content" : "dark-content", true);
-  }, [activeThemeId, segments]);
+    StatusBar.setBarStyle(theme === "dark" ? "light-content" : "dark-content", true);
+  }, [theme, segments]);
 
   if (isLoading || themeLoading || !fontsLoaded) {
     return (
@@ -87,7 +86,7 @@ function RouteGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  return <Fragment key={activeThemeId}>{children}</Fragment>;
+  return <Fragment key={theme}>{children}</Fragment>;
 }
 
 export default function RootLayout() {

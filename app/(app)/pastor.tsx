@@ -13,6 +13,7 @@ import { Text } from "../../src/components/text";
 import { WelcomeMessageCard } from "../../src/components/WelcomeMessageCard";
 import { PastorSkeleton } from "../../src/components/skeleton";
 import { useSettings } from "../../src/hooks/useChurchData";
+import { churchRecipient } from "../../src/lib/links";
 import { COLORS , isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD, SHADOW_SOFT } from "../../src/theme/shadows";
 
@@ -40,9 +41,7 @@ export default function PastorScreen() {
   // description/photo) - these are the church's general contact details,
   // the same ones Contact screen uses, presented here as the way to reach
   // the pastor.
-  const email =
-    settings?.email ||
-    "WinnersChapel.InternationalPeterborough@winners-chapel.org.uk";
+  const email = churchRecipient([settings?.support_email, settings?.email]);
   const phone = settings?.mobile || "07888 230 650 / 07776 696 504";
   // The fallback carries two numbers separated by " / " - dial the first.
   const primaryPhone = phone.split(" / ")[0].trim();
@@ -139,8 +138,12 @@ export default function PastorScreen() {
                 CONNECT
               </Text>
               <Stack backgroundColor={COLORS.white} borderRadius={22} overflow="hidden" style={[SHADOW_SOFT, { borderWidth: 1, borderColor: COLORS.chromeBorder }]}>
-                <ContactRow icon="mail" label="Email the church" value={email} onPress={() => Linking.openURL(`mailto:${email}`)} />
-                <Stack height={1} backgroundColor={COLORS.chromeBorder} style={{ marginLeft: 70 }} />
+                {email ? (
+                  <>
+                    <ContactRow icon="mail" label="Email the church" value={email} onPress={() => Linking.openURL(`mailto:${email}`).catch(() => {})} />
+                    <Stack height={1} backgroundColor={COLORS.chromeBorder} style={{ marginLeft: 70 }} />
+                  </>
+                ) : null}
                 <ContactRow icon="phone" label="Call the church" value={primaryPhone} onPress={() => Linking.openURL(`tel:${primaryPhone.replace(/[^\d+]/g, "")}`)} />
               </Stack>
             </Stack>

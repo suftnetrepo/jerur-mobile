@@ -102,7 +102,7 @@ function BibleVerseSelectionScreenContent() {
         accessibilityRole="button"
         accessibilityLabel="Read full chapter"
       >
-        <Icon name="book-open" size={24} color={COLORS.onPrimary} />
+        <Icon name="book-open" size={24} color={COLORS.onAccent} />
       </StyledPressable>
     </StyledPage>
   );

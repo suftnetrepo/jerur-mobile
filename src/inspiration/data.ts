@@ -1,4 +1,5 @@
 import rawData from "../../assets/data/bible-inspiration.json";
+import { formatScripture } from "../bible/format-scripture";
 import type { BibleInspirationData, InspirationCategory, InspirationVerse } from "./types";
 
 function isStringArray(value: unknown): value is string[] {
@@ -40,7 +41,15 @@ function parseData(value: unknown): BibleInspirationData | null {
   if (!isMetadata(item.metadata) || !Array.isArray(item.categories) ||
       !item.verses || typeof item.verses !== "object") return null;
   if (!item.categories.every(isCategory) || !Object.entries(item.verses).every(([id, verse]) => isVerse(verse) && verse.id === id)) return null;
-  return value as BibleInspirationData;
+  // Verse text is cleaned here, once, so every screen, share message and
+  // search sees the same wording. The JSON itself is left untouched.
+  const data = value as BibleInspirationData;
+  return {
+    ...data,
+    verses: Object.fromEntries(
+      Object.entries(data.verses).map(([id, verse]) => [id, { ...verse, text: formatScripture(verse.text, verse.translation) }]),
+    ),
+  };
 }
 
 export const inspirationData = parseData(rawData);

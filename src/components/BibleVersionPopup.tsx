@@ -49,7 +49,7 @@ export function BibleVersionPopup({
                 alignItems="center"
                 backgroundColor={isSelected ? COLORS.gold : COLORS.chrome}
               >
-                <Text variant="overline" fontSize={12} fontWeight="800" color={isSelected ? COLORS.white : COLORS.ink}>
+                <Text variant="overline" fontSize={12} fontWeight="800" color={isSelected ? COLORS.onAccent : COLORS.ink}>
                   {version.abbreviation}
                 </Text>
               </Stack>

@@ -23,6 +23,7 @@ import {
 import { useDiscoveryProgress } from "../../../../src/bible-discovery/progress";
 import { useReaderFontSize } from "../../../../src/bible/use-reader-font-size";
 import { COLORS, isDarkTheme } from "../../../../src/theme/colors";
+import { KeyboardAwareView } from "../../../../src/components/forms";
 
 export default function CollectionScreen() {
   return (
@@ -112,28 +113,30 @@ function Content() {
           ))}
         </Stack>
       </Stack>
-      <FlatList
-        data={results}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <DiscoveryStoryCard
-            story={item}
-            percent={storyPercent(item, progress)}
-            collectionLayout
-            fontScale={scale}
-            onPress={() =>
-              router.push(`/bible-discovery/story/${item.id}` as never)
-            }
-          />
-        )}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingBottom: 38,
-          gap: 18,
-        }}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<DiscoveryEmpty />}
-      />
+      <KeyboardAwareView>
+        <FlatList
+          data={results}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <DiscoveryStoryCard
+              story={item}
+              percent={storyPercent(item, progress)}
+              collectionLayout
+              fontScale={scale}
+              onPress={() =>
+                router.push(`/bible-discovery/story/${item.id}` as never)
+              }
+            />
+          )}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: 38,
+            gap: 18,
+          }}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<DiscoveryEmpty />}
+        />
+      </KeyboardAwareView>
       <ReaderFontSizePopup
         visible={fontSizePopupVisible}
         onClose={() => setFontSizePopupVisible(false)}

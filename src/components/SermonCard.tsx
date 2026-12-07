@@ -6,18 +6,11 @@ import { Stack, StyledPressable } from "fluent-styles";
 import { Text } from "./text";
 import { PillButton } from "./PillActionRow";
 import { extractYouTubeVideoId, getYouTubeThumbnailUrls } from "../lib/youtube";
-import { getNotificationType } from "../config/notificationTypes";
 import { formatSermonDate, formatSermonShareText } from "../sermons/sermons";
 import { SHADOW_CARD } from "../theme/shadows";
 import { COLORS } from "../theme/colors";
 import { CARD_RADIUS } from "../theme/layout";
 import type { LatestSermon } from "../api/types";
-
-// Reuses the exact accent color already established for the "Sermon"
-// notification type (src/config/notificationTypes.ts) rather than
-// inventing a new one — same visual identity for "sermon" content
-// wherever it shows up on Home.
-const ACCENT_COLOR = getNotificationType("sermon").color;
 
 /**
  * One sermon in Home's "Latest Messages" row. Tapping it opens
@@ -77,7 +70,7 @@ export const SermonCard = memo(function SermonCard({
         </Stack>
 
         <Stack paddingHorizontal={18} paddingTop={16} paddingBottom={14} gap={8}>
-          <Text variant="overline" fontSize={11} letterSpacing={0.8} color={ACCENT_COLOR}>
+          <Text variant="overline" fontSize={11} letterSpacing={0.8} color={COLORS.goldDeep}>
             {isLatest ? "Latest Sermon" : "Sermon"}
           </Text>
           <Text variant="title" fontSize={17} fontWeight="800" color={COLORS.ink} numberOfLines={2} style={{ lineHeight: 22 }}>
@@ -100,11 +93,11 @@ export const SermonCard = memo(function SermonCard({
           ) : null}
 
           <Stack horizontal alignItems="center" gap={6} marginTop={4}>
-            <Icon name="youtube" size={14} color={ACCENT_COLOR} />
-            <Text variant="button" fontSize={13} color={ACCENT_COLOR}>
+            <Icon name="youtube" size={14} color={COLORS.goldDeep} />
+            <Text variant="button" fontSize={13} color={COLORS.goldDeep}>
               Watch on YouTube
             </Text>
-            <Icon name="arrow-right" size={13} color={ACCENT_COLOR} />
+            <Icon name="arrow-right" size={13} color={COLORS.goldDeep} />
           </Stack>
         </Stack>
       </StyledPressable>
@@ -114,7 +107,7 @@ export const SermonCard = memo(function SermonCard({
         <Stack horizontal gap={10}>
           <PillButton
             compact
-            accent={ACCENT_COLOR}
+            accent={COLORS.goldDeep}
             icon="file-text"
             label="Transcript"
             accessibilityLabel={`Transcript: ${sermon.title}`}
@@ -122,7 +115,7 @@ export const SermonCard = memo(function SermonCard({
           />
           <PillButton
             compact
-            accent={ACCENT_COLOR}
+            accent={COLORS.goldDeep}
             icon="share-2"
             label="Share"
             accessibilityLabel={`Share: ${sermon.title}`}

@@ -12,7 +12,7 @@ import { COLORS } from "../theme/colors";
  * Animated.spring calls, not a timing curve), so picking a chip reads as a
  * tactile "pop" rather than a flat state change - same idea as
  * ScalePressable, but bouncier and pill/toggle-shaped rather than a plain
- * scale-on-press wrapper.
+ * scale-on-press wrapper. Each chip is exactly as wide as its content.
  */
 export function SpringChip({
   label,
@@ -41,33 +41,34 @@ export function SpringChip({
   }
 
   return (
-    <Animated.View style={[{ flex: 1, transform: [{ scale }] }, style]}>
+    <Animated.View style={[{ transform: [{ scale }] }, style]}>
       <StyledPressable
         onPress={disabled ? undefined : onPress}
         onPressIn={disabled ? undefined : pressIn}
         onPressOut={disabled ? undefined : pressOut}
         flexDirection="row"
         alignItems="center"
-        justifyContent="space-between"
+        justifyContent="center"
         gap={6}
-        paddingHorizontal={8}
+        minHeight={40}
+        paddingLeft={14}
+        paddingRight={typeof count === "number" ? 8 : 14}
         paddingVertical={8}
-        borderRadius={50}
+        borderRadius={999}
+        hitSlop={4}
         backgroundColor={disabled ? COLORS.chrome : active ? COLORS.indigoDeep : COLORS.white}
         style={{ borderWidth: 1, borderColor: active ? COLORS.indigoDeep : COLORS.chromeBorder }}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled, selected: active }}
       >
-        <Stack horizontal alignItems="center" gap={6} flex={1}>
-          <Text variant="subLabel" fontSize={10.5} color={disabled ? COLORS.inkSoft : active ? COLORS.onPrimary : COLORS.ink}>
-            {label}
-          </Text>
-        </Stack>
+        <Text variant="subLabel" fontSize={10.5} color={disabled ? COLORS.inkSoft : active ? COLORS.onPrimary : COLORS.ink}>
+          {label}
+        </Text>
         {typeof count === "number" ? (
           <Stack
             minWidth={22}
-            height={22}
+            minHeight={22}
             paddingHorizontal={5}
             borderRadius={50}
             alignItems="center"

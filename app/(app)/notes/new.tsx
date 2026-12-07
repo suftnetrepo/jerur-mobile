@@ -1,6 +1,6 @@
 import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { Platform } from "react-native";
 import { router } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import { StyledPage, StyledButton, Stack, useToast } from "fluent-styles";
@@ -8,6 +8,7 @@ import { FeatureGate } from "../../../src/components/FeatureGate";
 import { NoteFormFields } from "../../../src/components/NoteFormFields";
 import { createNote, updateNote } from "../../../src/notes/notes-repository";
 import { COLORS , isDarkTheme } from "../../../src/theme/colors";
+import { KeyboardAwareView } from "../../../src/components/forms";
 
 export default function NewNoteScreen() {
   return (
@@ -84,7 +85,7 @@ function NewNoteScreenContent() {
             </StyledButton>
         }
       />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={12}>
+      <KeyboardAwareView>
         <Stack flex={1} paddingHorizontal={16} paddingVertical={16} paddingBottom={20}>
           <NoteFormFields
             title={title}
@@ -94,7 +95,7 @@ function NewNoteScreenContent() {
             onContentCommit={handleContentCommit}
           />
         </Stack>
-      </KeyboardAvoidingView>
+      </KeyboardAwareView>
     </StyledPage>
   );
 }

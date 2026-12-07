@@ -33,18 +33,18 @@ const MONTH_DESCRIPTIONS: Record<number, string> = {
 };
 
 const MONTH_PALETTE: Record<number, { primaryColor: string; secondaryColor: string; surfaceColor: string; accentColor: string; artworkVariant: DevotionalMonthTheme["artworkVariant"] }> = {
-  1: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#EAF6F4", accentColor: "#D9A441", artworkVariant: "sunrise" },
-  2: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#F5ECEC", accentColor: "#C2596B", artworkVariant: "bloom" },
-  3: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#EDEEF6", accentColor: "#8B98D9", artworkVariant: "wave" },
-  4: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#EDF5EA", accentColor: "#6E9B6A", artworkVariant: "bloom" },
-  5: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#F5EFE2", accentColor: "#B08A3E", artworkVariant: "sparkle" },
-  6: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#F5EDE6", accentColor: "#B06A45", artworkVariant: "wave" },
-  7: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#E7F2F2", accentColor: "#E0954F", artworkVariant: "wave" },
-  8: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#EFEAF3", accentColor: "#B48FD1", artworkVariant: "sparkle" },
-  9: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#F3ECE2", accentColor: "#B5651D", artworkVariant: "wave" },
-  10: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#EAF2F1", accentColor: "#C79A3E", artworkVariant: "sparkle" },
-  11: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#F3EEE4", accentColor: "#A9772F", artworkVariant: "sunrise" },
-  12: { primaryColor: "#0B7C78", secondaryColor: "#075E5B", surfaceColor: "#F3E9E9", accentColor: "#D9776B", artworkVariant: "sparkle" },
+  1: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F5EFE2", accentColor: "#D9A441", artworkVariant: "sunrise" },
+  2: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F5ECEC", accentColor: "#C2596B", artworkVariant: "bloom" },
+  3: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#EDEEF6", accentColor: "#C79A3E", artworkVariant: "wave" },
+  4: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#EDF5EA", accentColor: "#6E9B6A", artworkVariant: "bloom" },
+  5: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F5EFE2", accentColor: "#B08A3E", artworkVariant: "sparkle" },
+  6: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F5EDE6", accentColor: "#B06A45", artworkVariant: "wave" },
+  7: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F3EEE4", accentColor: "#E0954F", artworkVariant: "wave" },
+  8: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#EFEAF3", accentColor: "#B48FD1", artworkVariant: "sparkle" },
+  9: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F3ECE2", accentColor: "#B5651D", artworkVariant: "wave" },
+  10: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F3ECE2", accentColor: "#C79A3E", artworkVariant: "sparkle" },
+  11: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F3EEE4", accentColor: "#A9772F", artworkVariant: "sunrise" },
+  12: { primaryColor: "#1B2340", secondaryColor: "#12172A", surfaceColor: "#F3E9E9", accentColor: "#D9776B", artworkVariant: "sparkle" },
 };
 
 function deriveThemeTitle(month: number, metadataTitle: string): string {

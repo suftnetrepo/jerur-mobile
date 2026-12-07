@@ -7,7 +7,6 @@ import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { router } from "expo-router";
 import { ScalePressable } from "./ScalePressable";
 import { Skeleton } from "./skeleton";
-import { getFeatureById } from "../config/mobileFeatures";
 import { useFeatureFlags } from "../hooks/useFeatureFlags";
 import { SHADOW_CARD } from "../theme/shadows";
 import { COLORS } from "../theme/colors";
@@ -31,15 +30,13 @@ const SKELETON_COUNT = 3;
 // catalogue (src/config/mobileFeatures.ts, mirrors jerur-next's
 // constants/mobileFeatures.js) rather than inventing a new one — same
 // visual identity everywhere "articles" shows up, admin portal included.
-const ACCENT_COLOR = getFeatureById("articles")?.color ?? "#4F46E5";
-
 // Cycled when an article has no secure_url, same reasoning/approach as
 // ChurchResultCard's FALLBACK_GRADIENTS — a strip of placeholder cards
 // shouldn't all look identical.
 const FALLBACK_GRADIENTS = [
-  ["#4F46E5", "#312E81"],
   ["#1B2340", "#12172A"],
-  ["#8C6420", "#4F46E5"],
+  ["#3E4E37", "#1B2340"],
+  ["#8C6420", "#1B2340"],
 ];
 
 function formatDate(value: string | null): string | null {
@@ -142,7 +139,7 @@ function ArticleCard({ article, index }: { article: Article; index: number }) {
           </Stack>
 
           <Stack flex={1} padding={14} gap={5}>
-            <Text variant="overline" fontSize={10.5} letterSpacing={0.8} color={ACCENT_COLOR}>
+            <Text variant="overline" fontSize={10.5} letterSpacing={0.8} color={COLORS.goldDeep}>
               Article
             </Text>
             <Text variant="subtitle" fontWeight="800" fontSize={16} color={COLORS.ink} numberOfLines={2} style={{ lineHeight: 20 }}>
@@ -158,10 +155,10 @@ function ArticleCard({ article, index }: { article: Article; index: number }) {
               </Text>
             ) : null}
             <Stack horizontal alignItems="center" gap={5}>
-              <Text variant="button" fontSize={12.5} color={ACCENT_COLOR}>
+              <Text variant="button" fontSize={12.5} color={COLORS.goldDeep}>
                 Read Article
               </Text>
-              <Icon name="arrow-right" size={12} color={ACCENT_COLOR} />
+              <Icon name="arrow-right" size={12} color={COLORS.goldDeep} />
             </Stack>
           </Stack>
         </Stack>

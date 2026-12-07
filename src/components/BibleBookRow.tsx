@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Feather as Icon } from "@expo/vector-icons";
 import { Stack } from "fluent-styles";
-import { Text } from "./text";
+import { NAV_MAX_SCALE, Text } from "./text";
 import { ScalePressable } from "./ScalePressable";
 import { COLORS } from "../theme/colors";
 import { SHADOW_SOFT } from "../theme/shadows";
@@ -57,6 +57,7 @@ export const BibleBookRow = memo(function BibleBookRow({
           marginRight={13}
         >
           <Text
+            maxFontSizeMultiplier={NAV_MAX_SCALE}
             fontSize={11}
             fontWeight="800"
             letterSpacing={0.6}

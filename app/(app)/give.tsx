@@ -15,16 +15,13 @@ import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
 import { useSettings } from "../../src/hooks/useChurchData";
-import { COLORS , isDarkTheme } from "../../src/theme/colors";
+import { COLORS , isDarkTheme, ICON_TONES } from "../../src/theme/colors";
 import { SHADOW_CARD } from "../../src/theme/shadows";
 import { ScalePressable } from "../../src/components/ScalePressable";
 
 const REFERENCE = "WCI Peterborough";
 
 // ── Accent tones per giving method ──────────────────────────────────────────
-const ONLINE_TONE = { pale: "#FFF3E0", accent: "#F97316" } as const; // orange
-const BANK_TONE = { pale: "#ECFDF5", accent: "#10B981" } as const; // green
-const ENV_TONE = { pale: "#F5F3FF", accent: "#8B5CF6" } as const; // purple
 
 // Fixed dark-navy card background for the bank details popup, deliberately
 // not COLORS.indigo — that token is theme-variable and turns into a bright
@@ -224,7 +221,7 @@ function GiveScreenContent() {
             >
               <Stack flex={1} gap={5}>
                 <Stack horizontal alignItems="center" justifyContent="flex-start" gap={12} marginBottom={2}>
-                  <Icon name="cloud" size={26} color={ONLINE_TONE.accent} />
+                  <Icon name="cloud" size={26} color={ICON_TONES[0].fg} />
                   <Text
                     variant="bodyLarge"
                     fontSize={17}
@@ -248,7 +245,7 @@ function GiveScreenContent() {
                   <Text
                     variant="button"
                     fontSize={13}
-                    color={ONLINE_TONE.accent}
+                    color={ICON_TONES[0].fg}
                     style={{ marginTop: 2 }}
                   >
                     Go to giving website →
@@ -273,7 +270,7 @@ function GiveScreenContent() {
 
               <Stack flex={1} gap={5}>
                 <Stack horizontal alignItems="center" justifyContent="flex-start" gap={12} marginBottom={2}>
-                  <Icon name="home" size={26} color={BANK_TONE.accent} />
+                  <Icon name="home" size={26} color={ICON_TONES[1].fg} />
                   <Text
                     variant="bodyLarge"
                   fontSize={17}
@@ -294,7 +291,7 @@ function GiveScreenContent() {
                 <Text
                   variant="button"
                   fontSize={13}
-                  color={BANK_TONE.accent}
+                  color={ICON_TONES[1].fg}
                   style={{ marginTop: 2 }}
                 >
                   View bank details →
@@ -317,7 +314,7 @@ function GiveScreenContent() {
 
             <Stack flex={1} gap={5}>
               <Stack horizontal alignItems="center" justifyContent="flex-start" gap={12} marginBottom={2}>
-                <Icon name="mail" size={26} color={ENV_TONE.accent} />
+                <Icon name="mail" size={26} color={ICON_TONES[2].fg} />
                 <Text
                   variant="bodyLarge"
                   fontSize={17}

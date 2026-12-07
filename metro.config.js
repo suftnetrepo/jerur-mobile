@@ -1,7 +1,8 @@
 // Expo's default Metro config, plus one guard: a production JS bundle (native
 // release builds via `expo export:embed --dev false`, EAS builds, and
 // `expo export` / EAS Update) must contain the complete hymn library and all
-// four Bible translations. Development (`expo start`) is never affected.
+// four Bible translations, and real server addresses. Development
+// (`expo start`) is never affected.
 // See scripts/verify-release-content.mjs.
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
@@ -16,9 +17,9 @@ function isProductionBundle(argv) {
 }
 
 if (isProductionBundle(process.argv)) {
-  const result = spawnSync(process.execPath, [path.join(__dirname, "scripts/verify-release-content.mjs")], { stdio: "inherit" });
+  const result = spawnSync(process.execPath, [path.join(__dirname, "scripts/verify-release-content.mjs"), "--env"], { stdio: "inherit" });
   if (result.status !== 0) {
-    throw new Error("Release content check failed (see above): refusing to build a production bundle with missing hymns or Bible text.");
+    throw new Error("Release content check failed (see above): refusing to build a production bundle with missing content or wrong server addresses.");
   }
 }
 

@@ -3,7 +3,6 @@ import { Animated, Linking, Platform } from "react-native";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledScrollView,
   StyledForm,
   Stack,
 } from "fluent-styles";
@@ -15,8 +14,10 @@ import { ContactInfoRow } from "../../src/components/ContactInfoRow";
 import { useFadeUp } from "../../src/hooks/useFadeUp";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { openChurchEmailDraft } from "../../src/lib/church-email";
-import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
+import { churchRecipient } from "../../src/lib/links";
+import { COLORS, isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_SOFT } from "../../src/theme/shadows";
+import { FormInput, FormScrollView, FormMessage } from "../../src/components/forms";
 
 export default function ContactScreen() {
   return (
@@ -37,34 +38,26 @@ function ContactScreenContent() {
   });
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [channelError, setChannelError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
   const address = settings?.address;
-  const email =
-    settings?.email ||
-    "";
+  // The same address the form writes to, so the two never disagree.
+  const email = churchRecipient([settings?.support_email, settings?.email]) ?? "";
   const phone = settings?.mobile || "";
   const primaryPhone = phone.split(" / ")[0].trim();
 
-  // Both awaited + guarded with canOpenURL — a bare `Linking.openURL(...)`
-  // call left unhandled here means a rejection (no mail/phone handler
-  // registered, e.g. no telephony on the iOS Simulator) surfaces as an
-  // "Uncaught (in promise...)" error instead of a message the member can
-  // actually read. Reuses the same error banner the message form already
-  // shows below.
+  // Awaited and caught, so a device with no mail or phone app shows a
+  // message in the form's banner. No canOpenURL check first: see
+  // src/lib/church-email.ts.
   async function handleEmailPress() {
     const to = email.trim();
     if (!to) return;
     try {
       const url = `mailto:${to}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        setError("No email app is available on this device.");
-        return;
-      }
       await Linking.openURL(url);
     } catch {
-      setError("Couldn't open your email app. Please try again.");
+      setChannelError("No email app is available on this device.");
     }
   }
 
@@ -73,14 +66,9 @@ function ContactScreenContent() {
     if (!dialablePhone) return;
     try {
       const url = `tel:${dialablePhone}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        setError("This device can't make phone calls.");
-        return;
-      }
       await Linking.openURL(url);
     } catch {
-      setError("Couldn't start the call. Please try again.");
+      setChannelError("This device can't make phone calls.");
     }
   }
 
@@ -97,7 +85,7 @@ function ContactScreenContent() {
     setIsPending(true);
     try {
       await openChurchEmailDraft({
-        recipient: settings?.support_email || settings?.email,
+        recipients: [settings?.support_email, settings?.email],
         subject: `Contact enquiry — ${form.first_name} ${form.last_name}`,
         heading: "A new contact enquiry has been prepared for the church team.",
         fields: [
@@ -118,7 +106,7 @@ function ContactScreenContent() {
   return (
     <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="Contact Us" />
-      <StyledScrollView
+      <FormScrollView
         contentContainerStyle={{ padding: 24, paddingBottom: 60 }}
       >
         {/* ── Hero ──────────────────────────────────────────────────────── */}
@@ -195,46 +183,10 @@ function ContactScreenContent() {
           </Stack>
         </Animated.View>
 
-        {success && (
-          <Stack
-            horizontal
-            alignItems="center"
-            gap={10}
-            backgroundColor={COLORS.sageSoft}
-            borderRadius={12}
-            padding={14}
-            marginBottom={16}
-          >
-            <Icon name="check-circle" size={16} color={COLORS.sage} />
-            <Text
-              variant="label"
-              fontSize={13.5}
-              color={COLORS.sage}
-              style={{ flex: 1 }}
-            >
-              Your email draft is ready. Review it and tap send in your email app.
-            </Text>
-          </Stack>
-        )}
-        {error && (
-          <Stack
-            horizontal
-            alignItems="center"
-            gap={10}
-            backgroundColor={COLORS.errorLight}
-            borderRadius={12}
-            padding={14}
-            marginBottom={16}
-          >
-            <Icon name="alert-circle" size={16} color={COLORS.error} />
-            <Text
-              variant="label"
-              fontSize={13.5}
-              color={COLORS.error}
-              style={{ flex: 1 }}
-            >
-              {error}
-            </Text>
+
+        {channelError && (
+          <Stack marginBottom={16}>
+            <FormMessage tone="error">{channelError}</FormMessage>
           </Stack>
         )}
 
@@ -264,44 +216,43 @@ function ContactScreenContent() {
             </Text>
 
             <StyledForm gap={16} avoidKeyboard={false}>
-              <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
+              <FormInput
                   label="First name"
                   value={form.first_name}
                   onChangeText={(v) =>
                     setForm((f) => ({ ...f, first_name: v }))
                   }
                 />
-                <StyledForm.Input
-                  colors={FORM_FIELD_COLORS}
+                <FormInput
                   label="Last name"
                   value={form.last_name}
                   onChangeText={(v) => setForm((f) => ({ ...f, last_name: v }))}
                 />
-              <StyledForm.Input
-                colors={FORM_FIELD_COLORS}
+              <FormInput
                 label="Email"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={form.email}
                 onChangeText={(v) => setForm((f) => ({ ...f, email: v }))}
               />
-              <StyledForm.Input
-                colors={FORM_FIELD_COLORS}
+              <FormInput
                 label="Message"
                 placeholder="Your message"
                 multiline
-                style={{ minHeight: 120 }}
                 value={form.message}
                 onChangeText={(v) => setForm((f) => ({ ...f, message: v }))}
               />
+              {success && (
+                <FormMessage tone="success">Your email draft is ready. Review it and tap send in your email app.</FormMessage>
+              )}
+              {error && <FormMessage tone="error">{error}</FormMessage>}
               <StyledForm.Actions>
                 <FormSubmitButton label="Send message" loadingLabel="Sending…" loading={isPending} onPress={handleSubmit} />
               </StyledForm.Actions>
             </StyledForm>
           </Stack>
         </Animated.View>
-      </StyledScrollView>
+      </FormScrollView>
     </StyledPage>
   );
 }

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import * as churchApi from "../api/church";
 import { useSelectedChurch } from "../church/SelectedChurchContext";
+import { withSavedSettings } from "../church/settings-cache";
+import { churchStorageId } from "../church/church-storage-id";
 
 // Every one of these hits an endpoint that requires a real per-church
 // "nj-api-key" (see src/api/client.ts) — until a church is actually
@@ -27,7 +29,15 @@ function useChurchQueryEnabled() {
 
 export function useSettings() {
   const enabled = useChurchQueryEnabled();
-  return useQuery({ queryKey: ["settings"], queryFn: churchApi.getSettings, enabled });
+  const { church } = useSelectedChurch();
+  return useQuery({
+    queryKey: ["settings"],
+    queryFn: () => withSavedSettings(churchStorageId(church), churchApi.getSettings),
+    enabled,
+    // Many components read settings. If each retried a failed fetch as it
+    // appeared, the screen would flip to loading and back without end.
+    retryOnMount: false,
+  });
 }
 
 export function useRegularServices() {

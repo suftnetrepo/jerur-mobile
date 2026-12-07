@@ -1,10 +1,11 @@
 import { TextInput } from "react-native";
 import { Feather as Icon } from "@expo/vector-icons";
-import { Stack, StyledPressable, StyledScrollView, StyledTextInput } from "fluent-styles";
+import { Stack, StyledPressable, StyledScrollView } from "fluent-styles";
 import { useState } from "react";
 import { Text } from "./text";
-import { COLORS, FORM_FIELD_COLORS } from "../theme/colors";
+import { COLORS } from "../theme/colors";
 import { SHADOW_SOFT } from "../theme/shadows";
+import { FormInput } from "./forms";
 
 export function NoteFormFields({
   title,
@@ -61,11 +62,9 @@ export function NoteFormFields({
       {/* Document-style title */}
       <Stack gap={7}>
         <Stack backgroundColor={COLORS.white} borderRadius={18}>
-          <StyledTextInput
-            colors={FORM_FIELD_COLORS}
+          <FormInput
             variant="outline"
             placeholder="Give your note a title"
-            placeholderTextColor={COLORS.inkSoft}
             value={title}
             onChangeText={onTitleChange}
             maxLength={120}
@@ -113,18 +112,16 @@ export function NoteFormFields({
           contentContainerStyle={{ flexGrow: 1 }}
         >
           <Stack borderRadius={22} overflow="hidden">
-            <StyledTextInput
-              colors={{ ...FORM_FIELD_COLORS, text: COLORS.ink }}
+            <FormInput
               variant="filled"
               placeholder="Start writing your thoughts, reflections or Bible notes…"
-              placeholderTextColor={COLORS.inkSoft}
               value={content}
               onChangeText={onContentChange}
               multiline
-              textAlignVertical="top"
               scrollEnabled
+              minHeight={220}
+              maxHeight={null}
               inputStyle={{
-                minHeight: 220,
                 paddingHorizontal: 18,
                 paddingVertical: 16,
                 color: COLORS.ink,

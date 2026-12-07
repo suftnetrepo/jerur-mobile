@@ -6,7 +6,9 @@ import {
   StyledScrollView,
   StyledButton,
   Stack,
+  useToast,
 } from "fluent-styles";
+import { webLink } from "../../src/lib/links";
 import { Text } from "../../src/components/text";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
@@ -45,6 +47,7 @@ export default function ServiceTimesScreen() {
 function ServiceTimesScreenContent() {
   const { data: services, isLoading } = useRegularServices();
   const { hasFeature } = useFeatureFlags();
+  const toast = useToast();
 
   // Attendance always starts here — service is fully known from this card's
   // data and handed over via nav params so check-in never needs to re-fetch.
@@ -66,10 +69,10 @@ function ServiceTimesScreenContent() {
   }
 
   function handleJoinOnline(remoteLink: string) {
-    const url = /^https?:\/\//i.test(remoteLink)
-      ? remoteLink
-      : `https://${remoteLink}`;
-    Linking.openURL(url);
+    const url = webLink(remoteLink);
+    const failed = () => toast.error("Couldn't open the meeting link.");
+    if (!url) return failed();
+    Linking.openURL(url).catch(failed);
   }
 
   return (
@@ -272,12 +275,12 @@ function ServiceTimesScreenContent() {
                           <Icon
                             name="external-link"
                             size={14}
-                            color={COLORS.indigoDeep}
+                            color={COLORS.onAccent}
                           />
                           <Text
                             variant="button"
                             fontSize={12.5}
-                            color={COLORS.ink}
+                            color={COLORS.onAccent}
                           >
                             Join online
                           </Text>
@@ -304,11 +307,11 @@ function ServiceTimesScreenContent() {
                           justifyContent="center"
                           gap={6}
                         >
-                          <Icon name="check-circle" size={14} color={tone.fg} />
+                          <Icon name="check-circle" size={14} color={canCheckIn ? tone.fg : COLORS.onAccent} />
                           <Text
                             variant="button"
                             fontSize={12.5}
-                            color={tone.fg}
+                            color={canCheckIn ? tone.fg : COLORS.onAccent}
                           >
                             Check In
                           </Text>
