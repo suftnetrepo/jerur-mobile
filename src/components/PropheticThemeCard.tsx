@@ -6,6 +6,7 @@ import { SHADOW_SOFT } from "../theme/shadows";
 import { COLORS } from "../theme/colors";
 import { CARD_H_PAD } from "../theme/layout";
 import { toTitleCase, toSentenceCase } from "../utils/textCase";
+import { formatScripture } from "../bible/format-scripture";
 import type { ChurchSettings } from "../api/types";
 
 /**
@@ -37,13 +38,14 @@ export function PropheticThemeCard({
   // typed it ALL CAPS, all lowercase, or mixed. Normalize to Title Case
   // for display so it reads as a proper reference ("Jeremiah 29:11")
   // no matter how it was entered.
-  const rawVerse = focus?.verse?.trim();
+  // Churches may paste Scripture from an annotated KJV.
+  const rawVerse = formatScripture(focus?.verse?.trim() ?? "", "KJV");
   const verse = rawVerse ? toTitleCase(rawVerse) : rawVerse;
   // The statement itself (shown in the white inner card) — sentence
   // case, not title case: only the very first word capitalized, same
   // reasoning as verse above but a full statement reads oddly with
   // every word capitalized the way a short reference doesn't.
-  const rawDescription = focus?.description?.trim();
+  const rawDescription = formatScripture(focus?.description?.trim() ?? "", "KJV");
   const description = rawDescription
     ? toSentenceCase(rawDescription)
     : rawDescription;
