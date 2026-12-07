@@ -216,7 +216,7 @@ function CheckInScreenContent() {
             Choose a service from Service Times to submit your attendance.
           </Text>
           <StyledButton
-            primary
+            backgroundColor={COLORS.gold}
             onPress={() => router.replace("/service-times")}
           >
             <StyledButton.Text color={COLORS.onAccent} fontWeight="700">
