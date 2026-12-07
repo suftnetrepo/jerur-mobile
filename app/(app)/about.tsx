@@ -12,6 +12,7 @@ import { ContactInfoRow } from "../../src/components/ContactInfoRow";
 import { AboutSkeleton } from "../../src/components/skeleton";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { useDenominations } from "../../src/hooks/useDenominations";
+import { churchRecipient } from "../../src/lib/links";
 import { COLORS , isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD } from "../../src/theme/shadows";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
@@ -36,7 +37,7 @@ export default function AboutScreen() {
   const shortMessage = settings?.short_message?.trim() || null;
   const verse = settings?.verse?.trim() || null;
   const description = settings?.description?.trim() || null;
-  const email = settings?.email?.trim() || null;
+  const email = churchRecipient([settings?.support_email, settings?.email]);
   const mobile = settings?.mobile?.trim() || null;
   const denominationLabel = settings?.denomination
     ? getDenominationLabel(settings.denomination)

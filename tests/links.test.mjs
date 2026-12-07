@@ -24,3 +24,12 @@ test("forms skip an address that cannot receive mail and never borrow another ch
   assert.equal(churchRecipient([" team@church.org ", "office@church.org"]), "team@church.org");
   assert.equal(churchRecipient(["", null, undefined]), undefined);
 });
+
+test("screens that show the church's email use the same address as the forms", async () => {
+  const fs = await import("node:fs");
+  for (const screen of ["contact", "pastor", "about"]) {
+    const source = fs.readFileSync(new URL(`../app/(app)/${screen}.tsx`, import.meta.url), "utf8");
+    assert.match(source, /churchRecipient\(\[settings\?\.support_email, settings\?\.email\]\)/, screen);
+    assert.doesNotMatch(source, /@winners/i, screen);
+  }
+});

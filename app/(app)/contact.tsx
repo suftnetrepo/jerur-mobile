@@ -14,6 +14,7 @@ import { ContactInfoRow } from "../../src/components/ContactInfoRow";
 import { useFadeUp } from "../../src/hooks/useFadeUp";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { openChurchEmailDraft } from "../../src/lib/church-email";
+import { churchRecipient } from "../../src/lib/links";
 import { COLORS, isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_SOFT } from "../../src/theme/shadows";
 import { FormInput, FormScrollView, FormMessage } from "../../src/components/forms";
@@ -41,9 +42,8 @@ function ContactScreenContent() {
   const [isPending, setIsPending] = useState(false);
 
   const address = settings?.address;
-  const email =
-    settings?.email ||
-    "";
+  // The same address the form writes to, so the two never disagree.
+  const email = churchRecipient([settings?.support_email, settings?.email]) ?? "";
   const phone = settings?.mobile || "";
   const primaryPhone = phone.split(" / ")[0].trim();
 
