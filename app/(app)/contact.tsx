@@ -85,7 +85,7 @@ function ContactScreenContent() {
     setIsPending(true);
     try {
       await openChurchEmailDraft({
-        recipient: settings?.support_email || settings?.email,
+        recipients: [settings?.support_email, settings?.email],
         subject: `Contact enquiry — ${form.first_name} ${form.last_name}`,
         heading: "A new contact enquiry has been prepared for the church team.",
         fields: [

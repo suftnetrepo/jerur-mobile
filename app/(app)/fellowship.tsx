@@ -16,6 +16,7 @@ import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { useFellowship } from "../../src/hooks/useChurchData";
 import { FellowshipSkeleton } from "../../src/components/skeleton";
+import { mapLink } from "../../src/lib/links";
 import { COLORS, isDarkTheme, ICON_TONES } from "../../src/theme/colors";
 import { SHADOW_CARD, SHADOW_CHIP } from "../../src/theme/shadows";
 import { ScalePressable } from "../../src/components/ScalePressable";
@@ -62,15 +63,8 @@ function FellowshipScreenContent() {
   }, [active, query, cityFilter]);
 
   function openInMaps(group: (typeof active)[0]) {
-    const coords = group.location?.coordinates;
-    if (coords) {
-      const [lng, lat] = coords;
-      Linking.openURL(`https://maps.google.com/?q=${lat},${lng}`);
-    } else if (group.addressLine1) {
-      Linking.openURL(
-        `https://maps.google.com/?q=${encodeURIComponent(`${group.addressLine1}, ${group.town ?? ""}`)}`,
-      );
-    }
+    const url = mapLink({ ...group, coordinates: group.location?.coordinates });
+    if (url) Linking.openURL(url);
   }
 
   return (

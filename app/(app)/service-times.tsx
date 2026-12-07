@@ -6,7 +6,9 @@ import {
   StyledScrollView,
   StyledButton,
   Stack,
+  useToast,
 } from "fluent-styles";
+import { webLink } from "../../src/lib/links";
 import { Text } from "../../src/components/text";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
@@ -45,6 +47,7 @@ export default function ServiceTimesScreen() {
 function ServiceTimesScreenContent() {
   const { data: services, isLoading } = useRegularServices();
   const { hasFeature } = useFeatureFlags();
+  const toast = useToast();
 
   // Attendance always starts here — service is fully known from this card's
   // data and handed over via nav params so check-in never needs to re-fetch.
@@ -66,10 +69,10 @@ function ServiceTimesScreenContent() {
   }
 
   function handleJoinOnline(remoteLink: string) {
-    const url = /^https?:\/\//i.test(remoteLink)
-      ? remoteLink
-      : `https://${remoteLink}`;
-    Linking.openURL(url);
+    const url = webLink(remoteLink);
+    const failed = () => toast.error("Couldn't open the meeting link.");
+    if (!url) return failed();
+    Linking.openURL(url).catch(failed);
   }
 
   return (

@@ -1,22 +1,22 @@
 import { Linking } from "react-native";
-
-export const DEFAULT_CHURCH_EMAIL =
-  "WinnersChapel.InternationalPeterborough@winners-chapel.org.uk";
+import { churchRecipient } from "./links";
 
 type EmailField = { label: string; value?: string | null };
 
 export async function openChurchEmailDraft({
-  recipient,
+  recipients,
   subject,
   heading,
   fields,
 }: {
-  recipient?: string | null;
+  /** The church's addresses, preferred first. */
+  recipients: (string | null | undefined)[];
   subject: string;
   heading: string;
   fields: EmailField[];
 }) {
-  const to = recipient?.trim() || DEFAULT_CHURCH_EMAIL;
+  const to = churchRecipient(recipients);
+  if (!to) throw new Error("This church hasn't set a working email address yet. Please contact them another way.");
   const details = fields
     .filter((field) => field.value?.trim())
     .flatMap((field) => [field.label.toUpperCase(), field.value!.trim(), ""]);

@@ -12,6 +12,7 @@ import { FeatureGate } from "../../../src/components/FeatureGate";
 import { AppBackHeader } from "../../../src/components/AppBackHeader";
 import { useFadeUp } from "../../../src/hooks/useFadeUp";
 import { useSettings } from "../../../src/hooks/useChurchData";
+import { webLink } from "../../../src/lib/links";
 import { COLORS , isDarkTheme } from "../../../src/theme/colors";
 import { SHADOW_CARD, SHADOW_SOFT } from "../../../src/theme/shadows";
 
@@ -35,14 +36,8 @@ function BfcScreenContent() {
   async function handleJoinOnline() {
     if (!conferenceLink) return;
     try {
-      const url = /^https?:\/\//i.test(conferenceLink)
-        ? conferenceLink
-        : `https://${conferenceLink}`;
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        toast.error("Couldn't open the conference link.");
-        return;
-      }
+      const url = webLink(conferenceLink);
+      if (!url) throw new Error("not a web address");
       await Linking.openURL(url);
     } catch {
       toast.error("Couldn't open the conference link.");
