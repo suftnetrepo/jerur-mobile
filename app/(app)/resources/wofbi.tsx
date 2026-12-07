@@ -1,20 +1,20 @@
-import { Animated } from "react-native";
+import { Animated, Platform } from "react-native";
 import { useState } from "react";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledScrollView,
-  StyledText,
   StyledCard,
   StyledForm,
   Stack,
 } from "fluent-styles";
+import { Text } from "../../../src/components/text";
 import { FeatureGate } from "../../../src/components/FeatureGate";
 import { ScalePressable } from "../../../src/components/ScalePressable";
 import { FormSubmitButton } from "../../../src/components/FormSubmitButton";
 import { useSettings } from "../../../src/hooks/useChurchData";
 import { openChurchEmailDraft } from "../../../src/lib/church-email";
-import { COLORS } from "../../../src/theme/colors";
+import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../../src/theme/colors";
 import { SHADOW_SOFT, SHADOW_CARD } from "../../../src/theme/shadows";
 import { AppBackHeader } from "../../../src/components/AppBackHeader";
 import { useFadeUp } from "../../../src/hooks/useFadeUp";
@@ -89,11 +89,11 @@ function WofbiScreenContent() {
   }
 
   return (
-    <StyledPage flex={1} backgroundColor={COLORS.paper}>
+    <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="WOFBI" />
 
       <StyledScrollView
-      showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: 24,
           paddingTop: 10,
@@ -128,41 +128,44 @@ function WofbiScreenContent() {
               >
                 <Icon name="book-open" size={14} color={COLORS.goldDeep} />
               </Stack>
-              <StyledText
+              <Text
+                variant="overline"
                 fontSize={10.5}
-                fontWeight="800"
                 letterSpacing={1}
                 color={COLORS.goldDeep}
               >
                 WORD OF FAITH BIBLE INSTITUTE
-              </StyledText>
+              </Text>
             </Stack>
 
-            <StyledText
+            <Text
+              variant="display"
               fontSize={27}
               fontWeight="800"
               color={COLORS.ink}
               style={{ lineHeight: 32, marginBottom: 3 }}
             >
               Basic Certificate
-            </StyledText>
-            <StyledText
+            </Text>
+            <Text
+              variant="display"
               fontSize={27}
               fontWeight="800"
               color={COLORS.goldDeep}
               style={{ lineHeight: 32, marginBottom: 13 }}
             >
               Course
-            </StyledText>
+            </Text>
 
-            <StyledText
+            <Text
+              variant="body"
               fontSize={13}
               color={COLORS.inkSoft}
               style={{ lineHeight: 20, marginBottom: 18, maxWidth: 300 }}
             >
               Transform your life through deep spiritual enlightenment and
               practical empowerment for victorious living.
-            </StyledText>
+            </Text>
 
             <Stack
               backgroundColor={COLORS.white}
@@ -183,15 +186,17 @@ function WofbiScreenContent() {
                   <Icon name="sunrise" size={17} color={COLORS.sage} />
                 </Stack>
                 <Stack flex={1}>
-                  <StyledText
+                  <Text
+                    variant="label"
                     fontSize={13.5}
                     fontWeight="800"
                     color={COLORS.ink}
                     style={{ marginBottom: 5 }}
                   >
                     More than education
-                  </StyledText>
-                  <StyledText
+                  </Text>
+                  <Text
+                    variant="bodySmall"
                     fontSize={12.5}
                     color={COLORS.inkSoft}
                     style={{ lineHeight: 19 }}
@@ -199,7 +204,7 @@ function WofbiScreenContent() {
                     At WOFBI, we do not offer mere secular education; we also
                     provide deep spiritual enlightenment and mental empowerment
                     for exploits.
-                  </StyledText>
+                  </Text>
                 </Stack>
               </Stack>
             </Stack>
@@ -225,12 +230,18 @@ function WofbiScreenContent() {
             >
               <Icon name="compass" size={16} color={COLORS.goldDeep} />
             </Stack>
-            <StyledText fontSize={15} fontWeight="800" color={COLORS.ink}>
+            <Text
+              variant="subtitle"
+              fontSize={15}
+              fontWeight="800"
+              color={COLORS.ink}
+            >
               Looking for clarity and direction?
-            </StyledText>
+            </Text>
           </Stack>
 
-          <StyledText
+          <Text
+            variant="body"
             fontSize={13}
             color={COLORS.inkSoft}
             style={{ lineHeight: 20 }}
@@ -239,7 +250,7 @@ function WofbiScreenContent() {
             challenges? Is life fuzzy and unpredictable for you? You struggle in
             one area or the other — finance, business, health, family, career —
             and you don't really seem to understand what is going on.
-          </StyledText>
+          </Text>
         </Stack>
 
         {/* ── Campus selector ──────────────────────────────────────────── */}
@@ -258,16 +269,17 @@ function WofbiScreenContent() {
               >
                 <Icon name="map-pin" size={14} color={COLORS.goldDeep} />
               </Stack>
-              <StyledText fontSize={18} fontWeight="800" color={COLORS.ink}>
+              <Text variant="metric" color={COLORS.ink}>
                 Choose a campus
-              </StyledText>
-              <StyledText
+              </Text>
+              <Text
+                variant="bodySmall"
                 fontSize={11.5}
                 color={COLORS.inkSoft}
                 style={{ marginTop: 2 }}
               >
                 Select the location and dates that suit you.
-              </StyledText>
+              </Text>
             </Stack>
             <Stack flex={1} height={1} backgroundColor={COLORS.goldPale} />
           </Stack>
@@ -290,9 +302,7 @@ function WofbiScreenContent() {
                     gap={14}
                     padding={16}
                     borderRadius={20}
-                    backgroundColor={
-                      selected ? COLORS.goldPale : COLORS.white
-                    }
+                    backgroundColor={selected ? COLORS.goldPale : COLORS.white}
                     style={[
                       SHADOW_SOFT,
                       {
@@ -307,30 +317,29 @@ function WofbiScreenContent() {
                       width={46}
                       height={46}
                       borderRadius={23}
-                      backgroundColor={
-                        selected ? COLORS.gold : COLORS.paperAlt
-                      }
+                      backgroundColor={selected ? COLORS.gold : COLORS.paperAlt}
                       alignItems="center"
                       justifyContent="center"
                     >
-                      <StyledText
+                      <Text
                         fontSize={12}
                         fontWeight="800"
-                        color={selected ? COLORS.white : COLORS.inkSoft}
+                        color={selected ? COLORS.onPrimary : COLORS.inkSoft}
                       >
                         {String(index + 1).padStart(2, "0")}
-                      </StyledText>
+                      </Text>
                     </Stack>
 
                     <Stack flex={1}>
-                      <StyledText
+                      <Text
+                        variant="label"
                         fontSize={14.5}
                         fontWeight="800"
                         color={COLORS.ink}
                         style={{ marginBottom: 5 }}
                       >
                         {c.label}
-                      </StyledText>
+                      </Text>
 
                       <Stack horizontal alignItems="center" gap={6}>
                         <Icon
@@ -338,13 +347,14 @@ function WofbiScreenContent() {
                           size={12}
                           color={selected ? COLORS.goldDeep : COLORS.inkSoft}
                         />
-                        <StyledText
+                        <Text
+                          variant="subLabel"
                           fontSize={12.5}
                           fontWeight="600"
                           color={COLORS.inkSoft}
                         >
                           {c.dates}
-                        </StyledText>
+                        </Text>
                       </Stack>
                     </Stack>
 
@@ -354,9 +364,7 @@ function WofbiScreenContent() {
                       borderRadius={14}
                       alignItems="center"
                       justifyContent="center"
-                      backgroundColor={
-                        selected ? COLORS.gold : COLORS.paper
-                      }
+                      backgroundColor={selected ? COLORS.gold : COLORS.paper}
                       style={
                         !selected
                           ? {
@@ -367,7 +375,7 @@ function WofbiScreenContent() {
                       }
                     >
                       {selected && (
-                        <Icon name="check" size={15} color={COLORS.white} />
+                        <Icon name="check" size={15} color={COLORS.onPrimary} />
                       )}
                     </Stack>
                   </Stack>
@@ -398,22 +406,23 @@ function WofbiScreenContent() {
                   <Icon name="check-circle" size={19} color={COLORS.sage} />
                 </Stack>
                 <Stack flex={1}>
-                  <StyledText
-                    fontSize={14}
+                  <Text
+                    variant="label"
                     fontWeight="800"
                     color={COLORS.sage}
                     style={{ marginBottom: 3 }}
                   >
                     Registration ready
-                  </StyledText>
-                  <StyledText
+                  </Text>
+                  <Text
+                    variant="bodySmall"
                     fontSize={12.5}
                     color={COLORS.inkSoft}
                     style={{ lineHeight: 18 }}
                   >
                     Your registration email is ready. Review it and tap send in
                     your email app.
-                  </StyledText>
+                  </Text>
                 </Stack>
               </Stack>
             </Stack>
@@ -436,17 +445,16 @@ function WofbiScreenContent() {
                   <Icon name="edit-3" size={17} color={COLORS.goldDeep} />
                 </Stack>
                 <Stack flex={1}>
-                  <StyledText
-                    fontSize={18}
-                    fontWeight="800"
+                  <Text
+                    variant="metric"
                     color={COLORS.ink}
                     style={{ marginBottom: 2 }}
                   >
                     Register your interest
-                  </StyledText>
-                  <StyledText fontSize={12} color={COLORS.inkSoft}>
+                  </Text>
+                  <Text variant="bodySmall" color={COLORS.inkSoft}>
                     Complete your details to continue.
-                  </StyledText>
+                  </Text>
                 </Stack>
               </Stack>
 
@@ -461,14 +469,14 @@ function WofbiScreenContent() {
                   marginBottom={16}
                 >
                   <Icon name="map-pin" size={14} color={COLORS.goldDeep} />
-                  <StyledText
+                  <Text
+                    variant="button"
                     flex={1}
                     fontSize={12}
-                    fontWeight="700"
                     color={COLORS.goldDeep}
                   >
                     {campus}
-                  </StyledText>
+                  </Text>
                 </Stack>
               )}
 
@@ -479,53 +487,42 @@ function WofbiScreenContent() {
                   padding={14}
                   marginBottom={16}
                 >
-                  <StyledText
-                    fontSize={13}
-                    fontWeight="600"
-                    color={COLORS.error}
-                  >
+                  <Text variant="label" fontSize={13} color={COLORS.error}>
                     {error}
-                  </StyledText>
+                  </Text>
                 </Stack>
               )}
 
               <StyledForm gap={14} avoidKeyboard={false}>
-                <StyledForm.Row gap={12}>
-                  <StyledForm.Input
-                    label="First name"
-                    value={form.firstName}
-                    onChangeText={(v) =>
-                      setForm((f) => ({ ...f, firstName: v }))
-                    }
-                    style={{ flex: 1 }}
-                  />
-                  <StyledForm.Input
-                    label="Last name"
-                    value={form.lastName}
-                    onChangeText={(v) =>
-                      setForm((f) => ({ ...f, lastName: v }))
-                    }
-                    style={{ flex: 1 }}
-                  />
-                </StyledForm.Row>
-
                 <StyledForm.Input
+                  colors={FORM_FIELD_COLORS}
                   label="Email"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={form.email}
-                  onChangeText={(v) =>
-                    setForm((f) => ({ ...f, email: v }))
-                  }
+                  onChangeText={(v) => setForm((f) => ({ ...f, email: v }))}
                 />
 
                 <StyledForm.Input
+                  colors={FORM_FIELD_COLORS}
+                  label="First name"
+                  value={form.firstName}
+                  onChangeText={(v) => setForm((f) => ({ ...f, firstName: v }))}
+                  style={{ flex: 1 }}
+                />
+                <StyledForm.Input
+                  colors={FORM_FIELD_COLORS}
+                  label="Last name"
+                  value={form.lastName}
+                  onChangeText={(v) => setForm((f) => ({ ...f, lastName: v }))}
+                  style={{ flex: 1 }}
+                />
+                <StyledForm.Input
+                  colors={FORM_FIELD_COLORS}
                   label="Phone number"
                   keyboardType="phone-pad"
                   value={form.phone}
-                  onChangeText={(v) =>
-                    setForm((f) => ({ ...f, phone: v }))
-                  }
+                  onChangeText={(v) => setForm((f) => ({ ...f, phone: v }))}
                 />
 
                 <StyledForm.Actions>

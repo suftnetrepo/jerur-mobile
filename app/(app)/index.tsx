@@ -1,19 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
-import { Animated, RefreshControl, ScrollView } from "react-native";
+import { Animated, Platform, RefreshControl, ScrollView } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledText,
   StyledShape,
   StyledPressable,
   Stack,
-  StyledSeperator,
 } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { BottomTabBar } from "../../src/components/BottomTabBar";
 import {
   PillActionRow,
+  buildHomeFeatureActions,
   type PillAction,
 } from "../../src/components/PillActionRow";
 import {
@@ -38,9 +38,12 @@ import {
   useLatestArticles,
 } from "../../src/hooks/useChurchData";
 import { useFeatureFlags } from "../../src/hooks/useFeatureFlags";
-import { COLORS } from "../../src/theme/colors";
+import { COLORS , isDarkTheme } from "../../src/theme/colors";
 import { getNotificationPriority } from "../../src/config/notificationTypes";
 import { findLiveSessions } from "../../src/utils/liveSessions";
+import { AttendanceCheckInCard } from "../../src/components/AttendanceCheckInCard";
+import { useAttendanceReminder } from "../../src/hooks/useAttendanceReminder";
+import type { AttendanceReminder } from "../../src/api/attendance";
 
 const H_PAD = 20;
 
@@ -54,6 +57,10 @@ export default function HomeScreen() {
   const { data: latestArticles, isLoading: articlesLoading } =
     useLatestArticles();
   const { features, hasFeature } = useFeatureFlags();
+  const { data: attendanceReminder } = useAttendanceReminder(
+    hasFeature("attendance"),
+    member?._id,
+  );
 
   const headerAnim = useFadeUp(0);
 
@@ -73,6 +80,7 @@ export default function HomeScreen() {
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["regular-services"] }),
         queryClient.invalidateQueries({ queryKey: ["prayer-times"] }),
+        queryClient.invalidateQueries({ queryKey: ["attendance-reminder"] }),
       ]);
     }, [queryClient]),
   );
@@ -93,6 +101,39 @@ export default function HomeScreen() {
     () => findLiveSessions(services, prayerTimes, scheduleNow),
     [services, prayerTimes, scheduleNow],
   );
+  const localAttendanceReminder = useMemo<AttendanceReminder | undefined>(() => {
+    const item = liveSessions.find((session) => session.kind === "service");
+    if (!item) return undefined;
+
+    return {
+      showReminder: true,
+      serviceId: item.session._id,
+      title: item.session.title,
+      description: item.session.description,
+      startTime: item.session.start_time,
+      endTime: item.session.end_time,
+      days: item.session.days,
+      state: item.isLive ? "LIVE" : "UPCOMING",
+      eyebrow: item.isLive ? "Service happening now" : "Coming up today",
+      message: item.isLive
+        ? "Let your church know you are here."
+        : "Your service starts soon. Check-in is open.",
+      actionLabel: "Check in",
+    };
+  }, [liveSessions]);
+  const visibleAttendanceReminder = member
+    ? attendanceReminder
+    : attendanceReminder?.showReminder
+      ? attendanceReminder
+      : localAttendanceReminder;
+
+  // "Latest Message"/"More Article" header rows are just a label above
+  // each section — nothing to separate while that section itself has
+  // nothing to show. Kept visible through the loading state (paired with
+  // that section's own skeleton) and hidden only once loading has
+  // finished with genuinely nothing found.
+  const hasLatestMessage = sermonLoading || Boolean(latestSermon);
+  const hasMoreArticles = articlesLoading || Boolean(latestArticles?.length);
 
   // Pull-to-refresh — invalidates the exact React Query cache entries this
   // screen already reads from (useSettings' "settings" key backs the
@@ -114,6 +155,7 @@ export default function HomeScreen() {
         queryClient.invalidateQueries({ queryKey: ["prayer-times"] }),
         queryClient.invalidateQueries({ queryKey: ["latest-sermon"] }),
         queryClient.invalidateQueries({ queryKey: ["latest-articles"] }),
+        queryClient.invalidateQueries({ queryKey: ["attendance-reminder"] }),
       ]);
       setScheduleNow(new Date());
     } finally {
@@ -125,14 +167,7 @@ export default function HomeScreen() {
   // here when a church enables/disables a feature or a new one ships.
   // "contact-us" is the one deliberate exception: it now lives in
   // Settings (see more.tsx, right before "About us") instead of here.
-  const quickActions: PillAction[] = features
-    .filter((feature) => feature.id !== "contact-us")
-    .map((feature) => ({
-      key: feature.id,
-      label: feature.label,
-      icon: feature.icon,
-      route: feature.route!,
-    }));
+  const quickActions: PillAction[] = buildHomeFeatureActions(features, !settingsLoading);
 
   async function handleChangeChurch() {
     await changeChurch();
@@ -140,7 +175,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper}>
+    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paperSoft} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paperSoft : undefined}>
       {/* Top chrome — current-church selector / notifications / avatar.
           Same row/spacing as before; the only change from the hamburger
           version is this one swap (menu icon -> CurrentChurchHeader). */}
@@ -150,7 +185,7 @@ export default function HomeScreen() {
           alignItems="center"
           justifyContent="space-between"
           paddingHorizontal={H_PAD}
-          paddingTop={12}
+        
           paddingBottom={4}
         >
           <CurrentChurchHeader
@@ -191,12 +226,12 @@ export default function HomeScreen() {
       >
         <Animated.View style={headerAnim}>
           <Stack paddingHorizontal={H_PAD} marginTop={10} marginBottom={18}>
-            <StyledText fontSize={26} fontWeight="800" color={COLORS.ink}>
+            <Text variant="title" fontSize={26} fontWeight="800" color={COLORS.ink}>
               {church?.name ?? "Your church"}
-            </StyledText>
-            <StyledText fontSize={13} color={COLORS.inkSoft}>
+            </Text>
+            <Text fontSize={13} color={COLORS.inkSoft}>
               Welcome — glad you're here.
-            </StyledText>
+            </Text>
           </Stack>
 
           {/* Quick actions — horizontal pill row, one per enabled feature.
@@ -211,6 +246,11 @@ export default function HomeScreen() {
             <HomeSkeletonPills />
           ) : null}
 
+          <AttendanceCheckInCard
+            reminder={visibleAttendanceReminder}
+            isMemberSignedIn={Boolean(member)}
+          />
+
           {/* Important administrator notices win. Otherwise a service or
               prayer in its configured lead-time window takes this slot,
               followed by a normal administrator notice and the banner. */}
@@ -218,12 +258,6 @@ export default function HomeScreen() {
             <HomeSkeletonHero />
           ) : hasPriorityNotification ? (
             <NotificationCard notification={settings?.notification} />
-          ) : liveSessions.length > 0 ? (
-            <Stack paddingHorizontal={H_PAD} gap={12}>
-              {liveSessions.map((item) => (
-                <LiveSessionCard key={item.key} item={item} />
-              ))}
-            </Stack>
           ) : hasActiveNotification ? (
             <NotificationCard notification={settings?.notification} />
           ) : (
@@ -235,21 +269,21 @@ export default function HomeScreen() {
               for its own hasFeature/content visibility checks. */}
           {!settingsLoading && <PropheticThemeCard settings={settings} />}
 
-          <Stack
-            horizontal
-            alignItems="center"
-            justifyContent="space-between"
-            paddingHorizontal={32}
-            marginVertical={16}
-          >
-            <Stack>
-              <StyledText fontSize={16} fontWeight="400" color={COLORS.inkSoftest}>
-                Latest Message
-              </StyledText>
-
-             
+          {hasLatestMessage && (
+            <Stack
+              horizontal
+              alignItems="center"
+              justifyContent="space-between"
+              paddingHorizontal={32}
+              marginVertical={16}
+            >
+              <Stack>
+                <Text variant="subtitle" fontWeight="400" color={COLORS.inkSoftest}>
+                  Latest Message
+                </Text>
+              </Stack>
             </Stack>
-          </Stack>
+          )}
 
           {/* Latest Sermon — one card only, never a list. Fully
               self-contained: hides itself for hasFeature("sermons")=false,
@@ -263,21 +297,21 @@ export default function HomeScreen() {
             <LatestSermonCard sermon={latestSermon} />
           )}
 
-          <Stack
-            horizontal
-            alignItems="center"
-            justifyContent="space-between"
-            paddingHorizontal={32}
-            marginVertical={16}
-          >
-            <Stack>
-              <StyledText fontSize={16} fontWeight="400" color={COLORS.inkSoft}>
-                More Article 
-              </StyledText>
-
-             
+          {hasMoreArticles && (
+            <Stack
+              horizontal
+              alignItems="center"
+              justifyContent="space-between"
+              paddingHorizontal={32}
+              marginVertical={16}
+            >
+              <Stack>
+                <Text variant="subtitle" fontWeight="400" color={COLORS.inkSoft}>
+                  More Article
+                </Text>
+              </Stack>
             </Stack>
-          </Stack>
+          )}
 
           {/* Christian Articles — up to 4 latest published articles,
               horizontally scrolling. Fully self-contained: hides itself

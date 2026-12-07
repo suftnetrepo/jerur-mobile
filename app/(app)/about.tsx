@@ -1,18 +1,18 @@
-import { Image, Linking } from "react-native";
+import { Image, Linking, Platform } from "react-native";
 import { router } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledScrollView,
-  StyledText,
   Stack,
   useToast,
 } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { ContactInfoRow } from "../../src/components/ContactInfoRow";
 import { AboutSkeleton } from "../../src/components/skeleton";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { useDenominations } from "../../src/hooks/useDenominations";
-import { COLORS } from "../../src/theme/colors";
+import { COLORS , isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD } from "../../src/theme/shadows";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
 
@@ -126,7 +126,7 @@ export default function AboutScreen() {
   ].filter(Boolean) as ContactRowData[];
 
   return (
-    <StyledPage flex={1} backgroundColor={COLORS.paper}>
+    <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="About Us" />
       <StyledScrollView
       showsVerticalScrollIndicator={false}
@@ -197,79 +197,30 @@ export default function AboutScreen() {
 
         <Stack paddingHorizontal={24}>
           {/* ── Our story ──────────────────────────────────────────────── */}
-          <StyledText
-            fontSize={11}
-            fontWeight="700"
-            letterSpacing={1}
-            color={COLORS.goldDeep}
-            style={{ marginBottom: 8 }}
-          >
-            OUR STORY
-          </StyledText>
-          <StyledText
+        
+          <Text
+            variant="title"
             fontSize={22}
             fontWeight="800"
             color={COLORS.ink}
             style={{ lineHeight: 28 }}
           >
-            Welcome to {churchName}.
-          </StyledText>
+            Welcome to{"\n"}
+            {churchName}.
+          </Text>
           {shortMessage ? (
-            <StyledText
+            <Text
               fontSize={14}
               color={COLORS.inkSoft}
               style={{ lineHeight: 21, marginTop: 8 }}
             >
               {shortMessage}
-            </StyledText>
+            </Text>
           ) : null}
 
-          {/* ── Verse ──────────────────────────────────────────────────── */}
-          {verse ? (
-            <Stack
-              horizontal
-              alignItems="flex-start"
-              gap={14}
-              backgroundColor={COLORS.paperWarm}
-              borderRadius={18}
-              padding={16}
-              marginTop={22}
-                borderWidth={0.4}
-                borderColor={COLORS.goldSoft}
-            >
-              <Stack
-                width={40}
-                height={40}
-                borderRadius={14}
-                backgroundColor={COLORS.goldPale}
-                alignItems="center"
-                justifyContent="center"
-              >
-                <Icon name="book-open" size={17} color={COLORS.goldDeep} />
-              </Stack>
-              <Stack style={{ flex: 1 }}>
-                <StyledText
-                  fontSize={11}
-                  fontWeight="800"
-                  letterSpacing={0.6}
-                  color={COLORS.goldDeep}
-                  style={{ textTransform: "uppercase", marginBottom: 3 }}
-                >
-                  Verse
-                </StyledText>
-                <StyledText
-                  fontSize={14}
-                  color={COLORS.ink}
-                  style={{ lineHeight: 20 }}
-                >
-                  {verse}
-                </StyledText>
-              </Stack>
-            </Stack>
-          ) : null}
           {/* ── Contact information ────────────────────────────────────── */}
           {contactRows.length > 0 ? (
-            <Stack marginTop={8}>
+            <Stack marginTop={16}>
              
               <Stack
                 backgroundColor={COLORS.white}
@@ -315,16 +266,38 @@ export default function AboutScreen() {
                    borderWidth={0.2}
                 borderColor={COLORS.goldSoft}
               >
-                <StyledText
+                <Text
                   fontSize={14}
                   color={COLORS.inkSoft}
                   style={{ lineHeight: 21 }}
                 >
                   {description}
-                </StyledText>
+                </Text>
               </Stack>
             </Stack>
           ) : null}
+
+          {/* Bible Discovery artwork attribution required by the CC BY-SA source pack. */}
+          <Stack
+            marginTop={16}
+            padding={16}
+            borderRadius={18}
+            backgroundColor={COLORS.paperAlt}
+            borderWidth={1}
+            borderColor={COLORS.chromeBorder}
+            gap={8}
+          >
+            <Stack horizontal alignItems="center" gap={8}>
+              <Icon name="image" size={15} color={COLORS.indigo} />
+              <Text fontSize={12} fontWeight="800" color={COLORS.ink}>
+                Bible Discovery image credits
+              </Text>
+            </Stack>
+            <Text fontSize={11.5} color={COLORS.inkSoft} style={{ lineHeight: 18 }}>
+              Bible Discovery illustrations adapted from artwork by Sweet Publishing,
+              provided by FreeBibleimages.org under CC BY-SA.
+            </Text>
+          </Stack>
         </Stack>
           </>
         )}

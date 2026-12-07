@@ -1,21 +1,22 @@
+import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, TextInput } from "react-native";
+import { FlatList, Platform, TextInput } from "react-native";
 import { router } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
-  StyledText,
   StyledPressable,
   Stack,
   StyledSpacer,
   StyledShape,
 } from "fluent-styles";
+import { Text } from "../../../src/components/text";
 import { FeatureGate } from "../../../src/components/FeatureGate";
 import { AppBackHeader } from "../../../src/components/AppBackHeader";
 import { BottomTabBar } from "../../../src/components/BottomTabBar";
 import { HymnRow } from "../../../src/components/HymnRow";
 import { getHymns, searchHymns } from "../../../src/hymns/hymns-lookup";
-import { COLORS, ICON_TONES } from "../../../src/theme/colors";
+import { COLORS, ICON_TONES , isDarkTheme } from "../../../src/theme/colors";
 import type { HymnSummary } from "../../../src/hymns/types";
 
 export default function HymnsScreen() {
@@ -50,8 +51,8 @@ function HymnsScreenContent() {
   );
 
   return (
-    <StyledPage showStatusBar backgroundColor={COLORS.paper}>
-      <StyledPage.Header
+    <StyledPage showStatusBar backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+      <ThemeHeader
         showBackArrow
         shapeProps={{
           cycle: true,
@@ -69,22 +70,22 @@ function HymnsScreenContent() {
       />
 
       <Stack paddingHorizontal={24} paddingTop={4} paddingBottom={16}>
-        <StyledText
+        <Text
           textAlign="center"
           fontSize={13.5}
           color={COLORS.inkSoft}
           style={{ marginBottom: 18, lineHeight: 20 }}
         >
           Songs of faith, worship and praise
-        </StyledText>
+        </Text>
         <Stack
           horizontal
           alignItems="center"
-          backgroundColor="#FFFFFF"
+          backgroundColor={COLORS.paperAlt}
           borderRadius={8}
           style={{
             borderWidth: searchFocused ? 1.5 : 1,
-            borderColor: searchFocused ? "#6366f1" : COLORS.chromeBorder,
+            borderColor: searchFocused ? COLORS.indigo : COLORS.chromeBorder,
           }}
         >
           <Stack paddingHorizontal={4} marginLeft={4}>
@@ -96,7 +97,7 @@ function HymnsScreenContent() {
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
             placeholder="Search hymns..."
-            placeholderTextColor="#d4d4d8"
+            placeholderTextColor={COLORS.inkSoftest}
             maxLength={40}
             style={{
               flex: 1,
@@ -126,9 +127,9 @@ function HymnsScreenContent() {
                 justifyContent="center"
                 backgroundColor="#f4f4f5"
               >
-                <StyledText fontSize={9.75} fontWeight="700" color="#a1a1aa">
+                <Text fontSize={9.75} fontWeight="700" color="#a1a1aa">
                   ✕
-                </StyledText>
+                </Text>
               </Stack>
             </StyledPressable>
           )}
@@ -147,11 +148,11 @@ function HymnsScreenContent() {
           backgroundColor={COLORS.goldPale}
         >
           <Icon name="music" size={13} color={COLORS.goldDeep} />
-          <StyledText fontSize={13} fontWeight="700" color={COLORS.goldDeep}>
+          <Text variant="subLabel" fontSize={13} fontWeight="700" color={COLORS.goldDeep}>
             {query.trim()
               ? `${results.length} hymn${results.length === 1 ? "" : "s"} found`
               : `${results.length} hymns`}
-          </StyledText>
+          </Text>
         </Stack>
       </Stack>
 
@@ -172,16 +173,16 @@ function HymnsScreenContent() {
         removeClippedSubviews
         ListEmptyComponent={
           <Stack alignItems="center" paddingVertical={48} gap={6}>
-            <StyledText fontSize={15} fontWeight="700" color={COLORS.ink}>
+            <Text variant="subtitle" fontSize={15} fontWeight="700" color={COLORS.ink}>
               No hymns found
-            </StyledText>
-            <StyledText
+            </Text>
+            <Text
               fontSize={13}
               color={COLORS.inkSoft}
               style={{ textAlign: "center" }}
             >
               Try searching by hymn title or number.
-            </StyledText>
+            </Text>
           </Stack>
         }
       />

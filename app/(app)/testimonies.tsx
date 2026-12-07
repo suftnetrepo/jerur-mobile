@@ -3,17 +3,18 @@ import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledScrollView,
-  StyledText,
   StyledCard,
   StyledForm,
   Stack,
 } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
 import { FormSubmitButton } from "../../src/components/FormSubmitButton";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { openChurchEmailDraft } from "../../src/lib/church-email";
-import { COLORS } from "../../src/theme/colors";
+import { Platform } from "react-native";
+import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD } from "../../src/theme/shadows";
 
 const FEATURED = {
@@ -21,10 +22,6 @@ const FEATURED = {
     "I walked in during the hardest season of my life. This church didn't just pray for me — they stood with me until I could stand on my own.",
   name: "A member of our church family",
 };
-
-const PURPLE = "#6C45F5";
-const PURPLE_SOFT = "#F3EEFF";
-const PURPLE_BORDER = "#E8DEFF";
 
 export default function TestimoniesScreen() {
   return (
@@ -81,7 +78,7 @@ function TestimoniesScreenContent() {
   }
 
   return (
-    <StyledPage flex={1} backgroundColor={COLORS.paper}>
+    <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <AppBackHeader title="Testimonies" />
 
       <StyledScrollView
@@ -99,21 +96,21 @@ function TestimoniesScreenContent() {
             backgroundColor={COLORS.gold}
             marginBottom={12}
           />
-          <StyledText
-            fontSize={24}
+          <Text
+            variant="header"
             fontWeight="800"
             color={COLORS.ink}
             style={{ lineHeight: 34, marginBottom: 8 }}
           >
             Celebrate the goodness of God
-          </StyledText>
-          <StyledText
+          </Text>
+          <Text
             fontSize={15}
             color={COLORS.inkSoft}
             style={{ lineHeight: 22 }}
           >
             Share testimonies that reveal God's love, power, and faithfulness.
-          </StyledText>
+          </Text>
         </Stack>
 
         <StyledCard
@@ -140,27 +137,27 @@ function TestimoniesScreenContent() {
               backgroundColor={COLORS.goldSoft}
               marginBottom={16}
             >
-              <StyledText
+              <Text
                 fontSize={28}
                 fontWeight="800"
                 color={COLORS.gold}
                 style={{ lineHeight: 34 }}
               >
                 “
-              </StyledText>
+              </Text>
             </Stack>
 
-            <StyledText
+            <Text
               fontSize={16}
               color={COLORS.ink}
               style={{ fontStyle: "italic", lineHeight: 25, marginBottom: 16 }}
             >
               "{FEATURED.quote}"
-            </StyledText>
+            </Text>
 
-            <StyledText fontSize={13} fontWeight="700" color={COLORS.gold}>
+            <Text variant="button" fontSize={13} color={COLORS.gold}>
               — {FEATURED.name}
-            </StyledText>
+            </Text>
           </Stack>
         </StyledCard>
 
@@ -184,17 +181,18 @@ function TestimoniesScreenContent() {
             <Icon name="heart" size={19} color="#FFFFFF" />
           </Stack>
           <Stack flex={1}>
-            <StyledText
+            <Text
+              variant="subtitle"
               fontSize={15}
               fontWeight="800"
               color={COLORS.ink}
               style={{ marginBottom: 2 }}
             >
               Have a testimony to share?
-            </StyledText>
-            <StyledText fontSize={13} color={COLORS.inkSoft}>
+            </Text>
+            <Text fontSize={13} color={COLORS.inkSoft}>
               We'd love to hear it!
-            </StyledText>
+            </Text>
           </Stack>
         </Stack>
 
@@ -209,15 +207,15 @@ function TestimoniesScreenContent() {
             marginBottom={18}
           >
             <Icon name="check-circle" size={18} color={COLORS.sage} />
-            <StyledText
+            <Text
               flex={1}
+              variant="label"
               fontSize={13.5}
-              fontWeight="600"
               color={COLORS.sage}
               style={{ lineHeight: 19 }}
             >
               Your email draft is ready. Review it and tap send in your email app.
-            </StyledText>
+            </Text>
           </Stack>
         )}
 
@@ -232,37 +230,38 @@ function TestimoniesScreenContent() {
             marginBottom={18}
           >
             <Icon name="alert-circle" size={18} color={COLORS.error} />
-            <StyledText
+            <Text
               flex={1}
+              variant="label"
               fontSize={13.5}
-              fontWeight="600"
               color={COLORS.error}
               style={{ lineHeight: 19 }}
             >
               {error}
-            </StyledText>
+            </Text>
           </Stack>
         )}
 
         <StyledForm gap={18} avoidKeyboard={false}>
-          <StyledForm.Row gap={12}>
-            <StyledForm.Input
+          <StyledForm.Input
+              colors={FORM_FIELD_COLORS}
               label="First name"
               placeholder="First name"
               value={form.first_name}
               onChangeText={(v) => setForm((f) => ({ ...f, first_name: v }))}
-              style={{ flex: 1 }}
+              
             />
             <StyledForm.Input
+              colors={FORM_FIELD_COLORS}
               label="Last name"
               placeholder="Last name"
               value={form.last_name}
               onChangeText={(v) => setForm((f) => ({ ...f, last_name: v }))}
-              style={{ flex: 1 }}
+        
             />
-          </StyledForm.Row>
 
           <StyledForm.Input
+            colors={FORM_FIELD_COLORS}
             label="Email"
             placeholder="Enter your email address"
             keyboardType="email-address"
@@ -273,6 +272,7 @@ function TestimoniesScreenContent() {
 
           <Stack>
             <StyledForm.Input
+              colors={FORM_FIELD_COLORS}
               label="Your testimony"
               placeholder="Tell us what God has done…"
               multiline
@@ -282,13 +282,13 @@ function TestimoniesScreenContent() {
                 setForm((f) => ({ ...f, message: v.slice(0, 1500) }))
               }
             />
-            <StyledText
+            <Text
               fontSize={11.5}
               color={COLORS.inkSoft}
               style={{ textAlign: "right", marginTop: 6 }}
             >
               {form.message.length}/1500
-            </StyledText>
+            </Text>
           </Stack>
 
           <StyledForm.Actions>
@@ -309,14 +309,14 @@ function TestimoniesScreenContent() {
           marginTop={15}
           paddingHorizontal={12}
         >
-          <Icon name="lock" size={13} color={COLORS.inkSoft} />
-          <StyledText
+          <Icon name="lock" size={24} color={COLORS.inkSoft} />
+          <Text
             fontSize={11.5}
             color={COLORS.inkSoft}
             style={{ lineHeight: 17, textAlign: "center" }}
           >
             Your testimony is safe and will be reviewed before sharing.
-          </StyledText>
+          </Text>
         </Stack>
       </StyledScrollView>
     </StyledPage>

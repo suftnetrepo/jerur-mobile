@@ -1,22 +1,23 @@
+import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useMemo, useState } from "react";
-import { Linking, TouchableOpacity } from "react-native";
+import { Linking, Platform, TouchableOpacity } from "react-native";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledScrollView,
-  StyledText,
   StyledTextInput,
   Stack,
   Popup,
   StyledSpacer,
   StyledShape,
 } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { router } from "expo-router";
 import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { useFellowship } from "../../src/hooks/useChurchData";
 import { FellowshipSkeleton } from "../../src/components/skeleton";
-import { COLORS } from "../../src/theme/colors";
+import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_CARD, SHADOW_CHIP } from "../../src/theme/shadows";
 import { ScalePressable } from "../../src/components/ScalePressable";
 
@@ -85,8 +86,8 @@ function FellowshipScreenContent() {
   }
 
   return (
-    <StyledPage flex={1} backgroundColor={COLORS.paper}>
-      <StyledPage.Header
+    <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+      <ThemeHeader
         shapeProps={{
           cycle: true,
           size: 48,
@@ -95,50 +96,38 @@ function FellowshipScreenContent() {
           borderColor: COLORS.chromeBorder,
         }}
         marginHorizontal={16}
+        title="Fellowship"
         titleAlignment="center"
         showBackArrow
         onBackPress={() => router.back()}
+        backgroundColor={COLORS.paper}
       />
       <Stack paddingHorizontal={24} paddingTop={20} paddingBottom={16}>
-        <StyledText
-          fontSize={11}
-          fontWeight="700"
-          letterSpacing={1}
-          color={COLORS.gold}
-          style={{ marginBottom: 8 }}
-        >
-          FELLOWSHIP
-        </StyledText>
-          <Stack
-          width={42}
-          height={4}
-          borderRadius={999}
-          backgroundColor={COLORS.gold}
-          marginBottom={12}
-        />
-        <StyledText
+        <Text
+          variant="header"
           fontSize={26}
           fontWeight="800"
           color={COLORS.ink}
           style={{ marginBottom: 6 }}
         >
           Find your people
-        </StyledText>
-        <StyledText
+        </Text>
+        <Text
           fontSize={13.5}
           color={COLORS.inkSoft}
           style={{ marginBottom: 18, lineHeight: 20 }}
         >
           Small groups meeting through the week for prayer, Bible study, and
           friendship.
-        </StyledText>
+        </Text>
 
         {/* Search + Filter row */}
         <Stack horizontal alignItems="center" gap={10}>
           <Stack flex={1}>
             <StyledTextInput
+              colors={FORM_FIELD_COLORS}
               variant="outline"
-              placeholder="Search fellowships (e.g. Manchester, Leeds)"
+              placeholder="Search fellowships (e.g. Manchester)"
               leftIcon={<Icon name="search" size={15} color={COLORS.inkSoft} />}
               value={query}
               onChangeText={setQuery}
@@ -181,9 +170,14 @@ function FellowshipScreenContent() {
             backgroundColor={COLORS.goldPale}
           >
             <Icon name="users" size={13} color={COLORS.goldDeep} />
-            <StyledText fontSize={13} fontWeight="700" color={COLORS.goldDeep}>
+            <Text
+              variant="subLabel"
+              fontSize={13}
+              fontWeight="700"
+              color={COLORS.goldDeep}
+            >
               {filtered.length} fellowship{filtered.length === 1 ? "" : "s"}
-            </StyledText>
+            </Text>
           </Stack>
         )}
       </Stack>
@@ -197,113 +191,112 @@ function FellowshipScreenContent() {
         {isLoading && !groups ? (
           <FellowshipSkeleton />
         ) : (
-        <Stack gap={14}>
-          {filtered.length === 0 && (
-            <StyledText
-              fontSize={14}
-              color={COLORS.inkSoft}
-              textAlign="center"
-              paddingVertical={32}
-            >
-              No fellowship groups match your search.
-            </StyledText>
-          )}
-          {filtered.map((group, i) => {
-            const tone = CARD_ACCENTS[i % CARD_ACCENTS.length];
-            const address = [group.addressLine1, group.postcode]
-              .filter(Boolean)
-              .join(", ");
-
-            return (
-              <ScalePressable
-                key={group._id ?? i}
-                onPress={() => openInMaps(group)}
+          <Stack gap={14}>
+            {filtered.length === 0 && (
+              <Text
+                fontSize={14}
+                color={COLORS.inkSoft}
+                textAlign="center"
+                paddingVertical={32}
               >
-                <Stack
-                  backgroundColor={COLORS.white}
-                  borderRadius={16}
-                  padding={16}
-                  horizontal
-                  alignItems="center"
-                  gap={14}
-                  style={SHADOW_CARD}
+                No fellowship groups match your search.
+              </Text>
+            )}
+            {filtered.map((group, i) => {
+              const tone = CARD_ACCENTS[i % CARD_ACCENTS.length];
+              const address = [group.addressLine1, group.postcode]
+                .filter(Boolean)
+                .join(", ");
+
+              return (
+                <ScalePressable
+                  key={group._id ?? i}
+                  onPress={() => openInMaps(group)}
                 >
-                  {/* Left circle icon */}
-                  <StyledShape
-                    size={48}
-                    cycle
-                    backgroundColor={tone.pale}
+                  <Stack
+                    backgroundColor={COLORS.white}
+                    borderRadius={16}
+                    padding={16}
+                    horizontal
                     alignItems="center"
-                    justifyContent="center"
-                    flexShrink={0}
+                    gap={14}
+
                   >
-                    <Icon name="home" size={24} color={tone.accent} />
-                  </StyledShape>
-
-                  {/* Content */}
-                  <Stack flex={1} gap={3}>
-                    <StyledText
-                      fontSize={16}
-                      fontWeight="800"
-                      color={COLORS.ink}
-                      style={{ lineHeight: 22 }}
-                    >
-                      {group.name}
-                    </StyledText>
-                    {group.town && (
-                      <StyledText
-                        fontSize={13}
-                        fontWeight="700"
-                        color={tone.accent}
-                      >
-                        {group.town}
-                      </StyledText>
-                    )}
-                    {address ? (
-                      <Stack
-                        horizontal
-                        alignItems="flex-start"
-                        gap={6}
-                        marginTop={2}
-                      >
-                        <Icon
-                          name="map-pin"
-                          size={12}
-                          color={COLORS.inkSoft}
-                          style={{ marginTop: 2 }}
-                        />
-                        <StyledText
-                          fontSize={12.5}
-                          color={COLORS.inkSoft}
-                          style={{ flex: 1, lineHeight: 18 }}
+                    {/* Content */}
+                    <Stack flex={1} gap={3}>
+                      {/* Left circle icon */}
+                      <Stack horizontal alignItems="center" gap={5}>
+                        <StyledShape
+                          size={32}
+                          cycle
+                          backgroundColor={tone.pale}
+                          alignItems="center"
+                          justifyContent="center"
+                          flexShrink={0}
                         >
-                          {address}
-                        </StyledText>
+                          <Icon name="home" size={16} color={tone.accent} />
+                        </StyledShape>
+                        <Text
+                          variant="subtitle"
+                          fontWeight="800"
+                          color={COLORS.ink}
+                          style={{ lineHeight: 22 }}
+                        >
+                          {group.name}
+                        </Text>
                       </Stack>
-                    ) : null}
-                    {group.mobile ? (
-                      <Stack horizontal alignItems="center" gap={6}>
-                        <Icon name="phone" size={12} color={COLORS.inkSoft} />
-                        <StyledText fontSize={12.5} color={COLORS.inkSoft}>
-                          {group.mobile}
-                        </StyledText>
-                      </Stack>
-                    ) : null}
-                  </Stack>
 
-                  {/* Right: map pin button + chevron */}
-                  <Stack horizontal alignItems="center" gap={6} flexShrink={0}>
-                    <Icon
-                      name="chevron-right"
-                      size={16}
-                      color={COLORS.inkSoft}
-                    />
+                      {address ? (
+                        <Stack
+                          horizontal
+                          alignItems="flex-start"
+                          marginHorizontal={8}
+                          gap={6}
+                          marginTop={2}
+                        >
+                          <Icon
+                            name="map-pin"
+                            size={12}
+                            color={COLORS.inkSoft}
+                            style={{ marginTop: 2 }}
+                          />
+                          <Text
+                            fontSize={12.5}
+                            color={COLORS.inkSoft}
+                            style={{ flex: 1, lineHeight: 18 }}
+                          >
+                            {address}
+                          </Text>
+                        </Stack>
+                      ) : null}
+                      {group.mobile ? (
+                        <Stack   marginHorizontal={8} horizontal alignItems="center" gap={6}>
+                          <Icon name="phone" size={12} color={COLORS.inkSoft} />
+                          <Text fontSize={12.5} color={COLORS.inkSoft}>
+                            {group.mobile}
+                          </Text>
+                        </Stack>
+                      ) : null}
+                    </Stack>
+
+                    {/* Right: map pin button + chevron */}
+                    <Stack
+                      horizontal
+                      alignItems="center"
+                      gap={6}
+                      flexShrink={0}
+                    >
+                      <Icon
+                        name="chevron-right"
+                        size={16}
+                        color={COLORS.inkSoft}
+                      />
+                    </Stack>
                   </Stack>
-                </Stack>
-              </ScalePressable>
-            );
-          })}
-        </Stack>
+                </ScalePressable>
+              );
+            })}
+          </Stack>
         )}
       </StyledScrollView>
 
@@ -314,6 +307,16 @@ function FellowshipScreenContent() {
         title="Filter by City"
         showClose
         safeAreaBottom
+        colors={{
+          background: COLORS.paper,
+          overlay: isDarkTheme ? "rgba(0, 0, 0, 0.72)" : "rgba(15, 23, 42, 0.45)",
+          handle: COLORS.chromeBorder,
+          headerTitle: COLORS.ink,
+          headerSubtitle: COLORS.inkSoft,
+          headerBorder: COLORS.chromeBorder,
+          closeIcon: COLORS.ink,
+          closeIconBg: COLORS.paperAlt,
+        }}
       >
         <Stack padding={20} gap={10}>
           <TouchableOpacity
@@ -334,13 +337,12 @@ function FellowshipScreenContent() {
                   : undefined
               }
             >
-              <StyledText
-                fontSize={14}
-                fontWeight="700"
+              <Text
+                variant="button"
                 color={!cityFilter ? COLORS.goldDeep : COLORS.ink}
               >
                 All cities
-              </StyledText>
+              </Text>
             </Stack>
           </TouchableOpacity>
 
@@ -366,13 +368,12 @@ function FellowshipScreenContent() {
                     : undefined
                 }
               >
-                <StyledText
-                  fontSize={14}
-                  fontWeight="700"
+                <Text
+                  variant="button"
                   color={cityFilter === city ? COLORS.goldDeep : COLORS.ink}
                 >
                   {city}
-                </StyledText>
+                </Text>
               </Stack>
             </TouchableOpacity>
           ))}

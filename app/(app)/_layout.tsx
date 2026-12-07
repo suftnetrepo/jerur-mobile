@@ -10,6 +10,7 @@ export default function AppLayout() {
       <Stack.Screen name="events/index" />
       <Stack.Screen name="article/[id]" />
       <Stack.Screen name="more" />
+      <Stack.Screen name="appearance" />
       <Stack.Screen name="account" />
       <Stack.Screen name="check-in" />
       <Stack.Screen name="service-times" />
@@ -24,6 +25,16 @@ export default function AppLayout() {
       <Stack.Screen name="bible/index" />
       <Stack.Screen name="bible/[bookNumber]" />
       <Stack.Screen name="bible/[bookNumber]/[chapter]" />
+      <Stack.Screen name="inspiration/index" />
+      <Stack.Screen name="inspiration/all" />
+      <Stack.Screen name="inspiration/[categoryId]" />
+      <Stack.Screen name="bible-discovery/index" />
+      <Stack.Screen name="bible-discovery/collections" />
+      <Stack.Screen name="bible-discovery/collection/[collectionId]" />
+      <Stack.Screen name="bible-discovery/story/[storyId]" />
+      <Stack.Screen name="bible-discovery/flashcards/[storyId]" />
+      <Stack.Screen name="bible-discovery/quiz/[storyId]" />
+      <Stack.Screen name="devotional/index" />
       <Stack.Screen name="hymns/index" />
       <Stack.Screen name="hymns/[id]" />
       <Stack.Screen name="notes/index" />

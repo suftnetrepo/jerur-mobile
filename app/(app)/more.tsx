@@ -1,12 +1,13 @@
-import { Animated } from "react-native";
+import { Animated, Platform } from "react-native";
 import { router } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
-import { StyledPage, StyledScrollView, StyledText, StyledPressable, StyledShape, Stack } from "fluent-styles";
+import { StyledPage, StyledScrollView, StyledPressable, StyledShape, Stack } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { useFadeUp } from "../../src/hooks/useFadeUp";
 import { useFeatureFlags } from "../../src/hooks/useFeatureFlags";
 import { SHADOW_SOFT } from "../../src/theme/shadows";
-import { COLORS, ICON_TONES } from "../../src/theme/colors";
+import { COLORS, ICON_TONES , isDarkTheme } from "../../src/theme/colors";
 
 type SettingsItem = { label: string; description: string; icon: string; route: string };
 
@@ -23,8 +24,12 @@ type SettingsItem = { label: string; description: string; icon: string; route: s
  */
 const SETTINGS_ITEMS: SettingsItem[] = [
   { label: "My account", description: "Profile and membership", icon: "user", route: "/account" },
+  { label: "Appearance", description: "Choose your personal app theme", icon: "sliders", route: "/appearance" },
   { label: "Pastor", description: "Meet our resident pastor", icon: "book-open", route: "/pastor" },
-  { label: "Notifications", description: "Choose what reaches you", icon: "bell", route: "/notifications" },
+  // Notifications row hidden for now (2026-08-21) — /notifications screen
+  // itself is untouched, just not linked from here. Re-add this entry to
+  // bring it back:
+  // { label: "Notifications", description: "Choose what reaches you", icon: "bell", route: "/notifications" },
 ];
 
 // Moved out of Home's Quick Actions pill row into Settings, directly
@@ -60,17 +65,17 @@ export default function MoreScreen() {
   ];
 
   return (
-    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper}>
+    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
       <StyledScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-        <Stack backgroundColor={COLORS.paper} paddingHorizontal={22} paddingTop={24} paddingBottom={34}>
+        <Stack backgroundColor={COLORS.paper} paddingHorizontal={22}  paddingBottom={34}>
           <Stack horizontal alignItems="center" gap={9} marginBottom={14}>
             <Stack width={28} height={1} backgroundColor={COLORS.inkSoft} />
-            <StyledText fontSize={10.5} fontWeight="800" letterSpacing={1.5} color={COLORS.inkSoft}>YOUR SPACE</StyledText>
+            <Text variant="overline" fontSize={10.5} fontWeight="800" letterSpacing={1.5} color={COLORS.inkSoft}>YOUR SPACE</Text>
           </Stack>
-          <StyledText fontSize={30} fontWeight="800" color={COLORS.ink} style={{ marginBottom: 7 }}>Settings</StyledText>
-          <StyledText fontSize={14} color={COLORS.inkSoft} style={{ lineHeight: 21, maxWidth: 300 }}>
+          <Text variant="header" fontSize={30} fontWeight="800" color={COLORS.ink} style={{ marginBottom: 7 }}>Settings</Text>
+          <Text fontSize={14} color={COLORS.inkSoft} style={{ lineHeight: 21, maxWidth: 300 }}>
             Personalise your account and stay connected with your church family.
-          </StyledText>
+          </Text>
         </Stack>
 
         <Animated.View style={listAnim}>
@@ -92,8 +97,8 @@ export default function MoreScreen() {
                         <Icon name={item.icon as any} size={16} color={tone.fg} />
                       </StyledShape>
                       <Stack gap={2}>
-                        <StyledText fontSize={14.5} fontWeight="800" color={COLORS.ink}>{item.label}</StyledText>
-                        <StyledText fontSize={11.5} color={COLORS.inkSoft}>{item.description}</StyledText>
+                        <Text variant="label" fontSize={14.5} fontWeight="800" color={COLORS.ink}>{item.label}</Text>
+                        <Text fontSize={11.5} color={COLORS.inkSoft}>{item.description}</Text>
                       </Stack>
                     </Stack>
                     <Icon name="chevron-right" size={17} color={COLORS.inkSoft} />

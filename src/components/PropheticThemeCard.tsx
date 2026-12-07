@@ -1,9 +1,11 @@
 import { Feather as Icon } from "@expo/vector-icons";
-import { Stack, StyledText } from "fluent-styles";
+import { Stack } from "fluent-styles";
+import { Text } from "./text";
 import { useFeatureFlags } from "../hooks/useFeatureFlags";
 import { SHADOW_SOFT } from "../theme/shadows";
 import { COLORS } from "../theme/colors";
 import { CARD_H_PAD } from "../theme/layout";
+import { toTitleCase, toSentenceCase } from "../utils/textCase";
 import type { ChurchSettings } from "../api/types";
 
 /**
@@ -31,8 +33,20 @@ export function PropheticThemeCard({
 
   const focus = settings?.prophetic_focus;
   const month = focus?.month?.trim();
-  const verse = focus?.verse?.trim();
-  const description = focus?.description?.trim();
+  // Admin portal doesn't enforce a case on this field — churches have
+  // typed it ALL CAPS, all lowercase, or mixed. Normalize to Title Case
+  // for display so it reads as a proper reference ("Jeremiah 29:11")
+  // no matter how it was entered.
+  const rawVerse = focus?.verse?.trim();
+  const verse = rawVerse ? toTitleCase(rawVerse) : rawVerse;
+  // The statement itself (shown in the white inner card) — sentence
+  // case, not title case: only the very first word capitalized, same
+  // reasoning as verse above but a full statement reads oddly with
+  // every word capitalized the way a short reference doesn't.
+  const rawDescription = focus?.description?.trim();
+  const description = rawDescription
+    ? toSentenceCase(rawDescription)
+    : rawDescription;
   if (!month && !verse && !description) return null;
 
   return (
@@ -45,82 +59,49 @@ export function PropheticThemeCard({
         marginVertical={16}
       >
         <Stack>
-          <StyledText fontSize={16} fontWeight="400" color={COLORS.inkSoftest}>
-              Prophetic Theme 
-          </StyledText>
+          <Text variant="subtitle" fontWeight="400" color={COLORS.inkSoftest}>
+            Prophetic Theme of the Month
+          </Text>
         </Stack>
       </Stack>
       <Stack paddingHorizontal={CARD_H_PAD}>
         <Stack
           backgroundColor={COLORS.sageSoft}
           borderRadius={24}
-          padding={20}
+          padding={8}
           overflow="hidden"
-          style={SHADOW_SOFT}
         >
-          <Stack horizontal alignItems="center" gap={12} marginBottom={18}>
-            <Stack
-              width={46}
-              height={46}
-              borderRadius={23}
-              backgroundColor={COLORS.sage}
-              alignItems="center"
-              justifyContent="center"
-            >
-              <Icon name="compass" size={19} color={COLORS.white} />
-            </Stack>
-
-            <Stack flex={1}>
-              <StyledText
-                fontSize={10.5}
-                fontWeight="800"
-                letterSpacing={1}
-                color={COLORS.sage}
-                style={{ marginBottom: 3, textTransform: "uppercase" }}
-              >
-                Prophetic Theme of the Month
-              </StyledText>
-              {month ? (
-                <StyledText fontSize={18} fontWeight="800" color={COLORS.ink}>
-                  {month}
-                </StyledText>
-              ) : null}
-            </Stack>
-          </Stack>
-
-          {(description || verse) && (
+          {description && verse && (
             <Stack
               backgroundColor={COLORS.white}
               borderRadius={18}
-              padding={17}
+              padding={16}
             >
-              {description ? (
-                <StyledText
-                  fontSize={13}
-                  color={COLORS.inkSoft}
-                  style={{ lineHeight: 20 }}
-                >
-                  {description}
-                </StyledText>
-              ) : null}
+              <Stack horizontal alignItems="center" gap={6} marginBottom={8}>
+                <Icon name="compass" size={24} color={COLORS.inkDeep} />
+                <Text variant="metric" color={COLORS.ink}>
+                  {month}
+                </Text>
+              </Stack>
+              <Text
+                variant="bodyLarge"
+                color={COLORS.inkSoft}
+                style={{ lineHeight: 20 }}
+              >
+                {description}
+              </Text>
 
-              {verse ? (
-                <Stack
-                  horizontal
-                  alignItems="center"
-                  gap={7}
-                  marginTop={description ? 14 : 0}
-                >
-                  <Icon name="book" size={13} color={COLORS.goldDeep} />
-                  <StyledText
-                    fontSize={11.5}
-                    fontWeight="700"
-                    color={COLORS.goldDeep}
-                  >
-                    {verse}
-                  </StyledText>
-                </Stack>
-              ) : null}
+              <Stack
+                horizontal
+                alignItems="center"
+                gap={7}
+                marginTop={description ? 4 : 0}
+              >
+                <Icon name="book" size={13} color={COLORS.goldDeep} />
+                <Text variant="button" fontSize={11.5} color={COLORS.goldDeep}>
+                  {verse}
+                </Text>
+              </Stack>
             </Stack>
           )}
         </Stack>

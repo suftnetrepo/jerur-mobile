@@ -1,7 +1,9 @@
+import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useMemo, useState } from "react";
-import { Share, Text } from "react-native";
+import { Platform, Share, Text as RNText } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { StyledPage, StyledScrollView, StyledText, Stack, StyledShape } from "fluent-styles";
+import { StyledPage, StyledScrollView, Stack, StyledShape } from "fluent-styles";
+import { Text } from "../../../src/components/text";
 import { FeatureGate } from "../../../src/components/FeatureGate";
 import { HymnReaderToolbar } from "../../../src/components/HymnReaderToolbar";
 import { ReaderFontSizePopup } from "../../../src/components/ReaderFontSizePopup";
@@ -12,7 +14,7 @@ import {
 } from "../../../src/hymns/hymns-lookup";
 import { formatHymnShareText } from "../../../src/hymns/share-text";
 import { useReaderFontSize } from "../../../src/hymns/use-reader-font-size";
-import { COLORS } from "../../../src/theme/colors";
+import { COLORS , isDarkTheme } from "../../../src/theme/colors";
 
 const H_PAD = 24;
 
@@ -48,8 +50,8 @@ function HymnReaderScreenContent() {
 
   if (!hymn) {
     return (
-      <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper}>
-        <StyledPage.Header
+      <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+        <ThemeHeader
           showBackArrow
           onBackPress={() => router.back()}
           title="Hymns"
@@ -62,13 +64,13 @@ function HymnReaderScreenContent() {
           justifyContent="center"
           paddingHorizontal={32}
         >
-          <StyledText
+          <Text
             fontSize={14}
             color={COLORS.inkSoft}
             style={{ textAlign: "center" }}
           >
             That hymn couldn't be found.
-          </StyledText>
+          </Text>
         </Stack>
       </StyledPage>
     );
@@ -80,8 +82,8 @@ function HymnReaderScreenContent() {
   const lyrics = hymn.content.replace(/\r\n/g, "\n");
 
   return (
-    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper}>
-      <StyledPage.Header
+    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+      <ThemeHeader
         shapeProps={{
           cycle: true,
           size: 48,
@@ -99,14 +101,14 @@ function HymnReaderScreenContent() {
       />
 
       <Stack paddingHorizontal={H_PAD} marginTop={8} paddingBottom={10}>
-        <StyledText
-          fontSize={24}
+        <Text
+          variant="header"
           fontWeight="800"
           color={COLORS.ink}
           style={{ lineHeight: 30 }}
         >
           {hymn.title}
-        </StyledText>
+        </Text>
       </Stack>
 
       <StyledScrollView
@@ -116,11 +118,11 @@ function HymnReaderScreenContent() {
         {/* One flowing text block, not a card per stanza - the source
             data's blank lines between stanzas render as natural paragraph
             spacing once \r\n is normalized to \n. */}
-        <Text
+        <RNText
           style={{ fontSize, lineHeight: fontSize * 1.7, color: COLORS.ink }}
         >
           {lyrics}
-        </Text>
+        </RNText>
       </StyledScrollView>
 
       <Stack paddingHorizontal={16} paddingBottom={16} paddingTop={8}>

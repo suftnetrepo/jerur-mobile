@@ -34,12 +34,9 @@ export type ChurchSearchResult = {
   // ChurchResultCard — never used as the card's hero image.
   logo_url?: string;
   logo_id?: string;
-  // GET /church/search returns the full, unfiltered Church document
-  // (searchChurches/searchChurchesWithinRadius in
-  // jerur-next/app/services/churchService.js do a plain `Church.find()`,
-  // no `.select()`), so fields like these ride along on every search
-  // result already, not just on the already-selected church's own
-  // ChurchSettings.
+  // GET /church/search returns an explicit public church-identity DTO.
+  // Notification and pastor media are intentionally excluded so their
+  // nested secure_url fields can never be mistaken for this banner.
   facebook_url?: string;
   instagram_url?: string;
   youtube_url?: string;
@@ -52,6 +49,7 @@ export type ChurchSearchResult = {
   // prep so this rides along on search results already; no filter UI yet.
   // '' (the schema default) on churches that haven't set one.
   denomination?: string;
+  theme_id?: string;
   address?: {
     addressLine1?: string;
     town?: string;
@@ -122,6 +120,11 @@ export type ChurchNotification = {
   type: string;
   title: string;
   message: string;
+  // Per-notification Zoom/Teams/etc. link (buildNotificationResponse in
+  // churchService.js) - distinct from the church-wide ChurchSettings.
+  // conference_link below. '' (the schema default), not absent, when
+  // unset - see NotificationCard.tsx's "Join conference" button.
+  conference_link?: string;
   secure_url: string;
   public_id?: string;
   priority: string;
@@ -198,6 +201,7 @@ export type ChurchSettings = {
   // comment. Included here too now that jerur-next's getChurch() select
   // whitelist (backing GET /church/get) includes it.
   denomination?: string;
+  theme_id?: string;
   // IDs of the mobile features this church has enabled — see
   // src/config/mobileFeatures.ts and src/hooks/useFeatureFlags.ts. Absent
   // or empty on churches that have never saved Settings -> Mobile Features
@@ -215,6 +219,12 @@ export type ChurchSettings = {
   // back to `email` (the church's general address) wherever it's used,
   // since it's commonly unset.
   support_email?: string;
+  // External online-giving link (Settings -> Config, admin portal) — e.g.
+  // a Tithe.ly page or the church's own donation site. '' (the schema
+  // default), not absent, on churches that haven't set one — only added
+  // to getChurch()'s select whitelist alongside this field. Backs the
+  // "Give online" card on app/(app)/give.tsx.
+  giving_url?: string;
 };
 
 export type RegularService = {

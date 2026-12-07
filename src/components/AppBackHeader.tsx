@@ -1,38 +1,35 @@
+import type { ReactNode } from "react";
 import { router } from "expo-router";
-import { StyledPage, StyledText, Stack } from "fluent-styles";
 import { COLORS } from "../theme/colors";
+import { ThemeHeader } from "./ThemeHeader";
 
-/** Shared detail-screen chrome. Keeps navigation geometry identical while
- * allowing content-led screens to omit a duplicate centered title. */
-export function AppBackHeader({ title }: { title?: string }) {
+/** Shared detail-screen chrome, aligned with the Bible and Notes headers. */
+export function AppBackHeader({
+  title,
+  backgroundColor = COLORS.paper,
+  rightIcon,
+}: {
+  title?: string;
+  backgroundColor?: string;
+  /** Optional trailing header content, e.g. a font-size control button. */
+  rightIcon?: ReactNode;
+}) {
   return (
-    <>
-      <StyledPage.Header
-        shapeProps={{
-          cycle: true,
-          size: 48,
-          borderRadius: 24,
-          borderWidth: 1,
-          borderColor: COLORS.chromeBorder,
-        }}
-        marginHorizontal={16}
-        showBackArrow
-        onBackPress={() => router.back()}
-        backgroundColor={COLORS.paper}
-      />
-      {title ? (
-        <Stack paddingHorizontal={24} paddingTop={18} paddingBottom={2}>
-          <StyledText
-            fontSize={11}
-            fontWeight="700"
-            letterSpacing={1}
-            color={COLORS.gold}
-            style={{ textTransform: "uppercase" }}
-          >
-            {title}
-          </StyledText>
-        </Stack>
-      ) : null}
-    </>
+    <ThemeHeader
+      showBackArrow
+      shapeProps={{
+        cycle: true,
+        size: 48,
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: COLORS.chromeBorder,
+      }}
+      title={title}
+      titleAlignment="center"
+      onBackPress={() => router.back()}
+      backgroundColor={backgroundColor}
+      marginHorizontal={16}
+      rightIcon={rightIcon}
+    />
   );
 }

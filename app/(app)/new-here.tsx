@@ -1,13 +1,15 @@
+import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { router } from "expo-router";
 import {
   StyledPage,
   StyledScrollView,
-  StyledText,
   Collapse,
   Stack,
 } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { FeatureGate } from "../../src/components/FeatureGate";
-import { COLORS } from "../../src/theme/colors";
+import { Platform } from "react-native";
+import { COLORS , isDarkTheme } from "../../src/theme/colors";
 
 const FAQ = [
   {
@@ -78,8 +80,8 @@ export default function NewHereScreen() {
 
 function NewHereScreenContent() {
   return (
-    <StyledPage flex={1} backgroundColor={COLORS.paper}>
-      <StyledPage.Header
+    <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+      <ThemeHeader
         shapeProps={{
           cycle: true,
           size: 48,
@@ -88,54 +90,57 @@ function NewHereScreenContent() {
           borderColor: COLORS.chromeBorder,
         }}
         marginHorizontal={16}
+        title="New Here"
+        titleAlignment="center"
         showBackArrow
         onBackPress={() => router.back()}
+        backgroundColor={COLORS.paper}
       />
       <StyledScrollView
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 10, paddingBottom: 60  }}
       >
-        <StyledText
-          fontSize={11}
-          fontWeight="700"
-          letterSpacing={1}
-          color={COLORS.gold}
-          style={{ marginBottom: 8 }}
-        >
-          NEW HERE?
-        </StyledText>
-        <Stack
-          width={42}
-          height={4}
-          borderRadius={999}
-          backgroundColor={COLORS.gold}
-          marginBottom={12}
-        />
-        <StyledText
+        <Text
+          variant="header"
           fontSize={22}
           fontWeight="800"
           color={COLORS.ink}
           style={{ marginBottom: 6 }}
         >
           You're welcome here.
-        </StyledText>
-        <StyledText
+        </Text>
+        <Text
           fontSize={13.5}
           color={COLORS.inkSoft}
           style={{ marginBottom: 22, lineHeight: 20 }}
         >
           We're excited to meet you. Discover what to expect and how to get
           connected.
-        </StyledText>
+        </Text>
         <Stack gap={10}>
           {FAQ.map((item) => (
-            <Collapse key={item.q} title={item.q} variant="cell">
-              <StyledText
+            <Collapse
+              key={item.q}
+              title={item.q}
+              variant="cell"
+              colors={{
+                background: COLORS.paperAlt,
+                border: COLORS.chromeBorder,
+                shadow: COLORS.border,
+                titleColor: COLORS.ink,
+                subtitleColor: COLORS.inkSoft,
+                iconColor: COLORS.inkSoft,
+                activeHeaderBg: COLORS.goldPale,
+                divider: COLORS.chromeBorder,
+                bodyText: COLORS.inkSoft,
+              }}
+            >
+              <Text
                 fontSize={13.5}
                 color={COLORS.inkSoft}
                 style={{ padding: 14, lineHeight: 20 }}
               >
                 {item.a}
-              </StyledText>
+              </Text>
             </Collapse>
           ))}
         </Stack>

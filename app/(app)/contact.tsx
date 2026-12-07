@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Animated, Linking } from "react-native";
+import { Animated, Linking, Platform } from "react-native";
 import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledScrollView,
-  StyledText,
   StyledForm,
   Stack,
 } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { AppBackHeader } from "../../src/components/AppBackHeader";
 import { FormSubmitButton } from "../../src/components/FormSubmitButton";
@@ -15,7 +15,7 @@ import { ContactInfoRow } from "../../src/components/ContactInfoRow";
 import { useFadeUp } from "../../src/hooks/useFadeUp";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { openChurchEmailDraft } from "../../src/lib/church-email";
-import { COLORS } from "../../src/theme/colors";
+import { COLORS, FORM_FIELD_COLORS, isDarkTheme } from "../../src/theme/colors";
 import { SHADOW_SOFT } from "../../src/theme/shadows";
 
 export default function ContactScreen() {
@@ -116,8 +116,8 @@ function ContactScreenContent() {
   }
 
   return (
-    <StyledPage flex={1} backgroundColor={COLORS.paper}>
-      <AppBackHeader  />
+    <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+      <AppBackHeader title="Contact Us" />
       <StyledScrollView
         contentContainerStyle={{ padding: 24, paddingBottom: 60 }}
       >
@@ -130,54 +130,31 @@ function ContactScreenContent() {
             gap={12}
           >
             <Stack flex={1}>
-              <Stack
-                horizontal
-                alignItems="center"
-                gap={8}
-                style={{ marginBottom: 12 }}
-              >
-                <Stack
-                  width={34}
-                  height={34}
-                  borderRadius={17}
-                  backgroundColor={COLORS.goldPale}
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <Icon name="mail" size={16} color={COLORS.gold} />
-                </Stack>
-                <StyledText
-                  fontSize={11}
-                  fontWeight="700"
-                  letterSpacing={1}
-                  color={COLORS.gold}
-                >
-                  CONTACT
-                </StyledText>
-              </Stack>
-              <StyledText
+              <Text
+                variant="header"
                 fontSize={26}
                 fontWeight="800"
                 color={COLORS.ink}
                 style={{ lineHeight: 32 }}
               >
                 Got any{" "}
-                <StyledText
+                <Text
+                  variant="header"
                   fontSize={26}
                   fontWeight="800"
                   color={COLORS.gold}
                   style={{ lineHeight: 32 }}
                 >
                   questions?
-                </StyledText>
-              </StyledText>
-              <StyledText
+                </Text>
+              </Text>
+              <Text
                 fontSize={14}
                 color={COLORS.inkSoft}
                 style={{ marginTop: 8, lineHeight: 21 }}
               >
                 Don't hesitate to get in touch — we'd love to hear from you.
-              </StyledText>
+              </Text>
             </Stack>
           </Stack>
         </Animated.View>
@@ -202,15 +179,15 @@ function ContactScreenContent() {
               marginVertical={ 18}
             />
 
-            <StyledText
+            <Text
+              variant="overline"
               fontSize={11}
-              fontWeight="700"
               letterSpacing={1}
               color={COLORS.inkSoft}
-              style={{ marginBottom: 14, textTransform: "uppercase" }}
+              style={{ marginBottom: 14 }}
             >
               Get in touch
-            </StyledText>
+            </Text>
 
             <ContactInfoRow icon="mail" label="Email" value={email} onPress={handleEmailPress} showChevron />
             <Stack height={1} backgroundColor={COLORS.chromeBorder} style={{ marginLeft: 58, marginVertical: 14 }} />
@@ -229,14 +206,14 @@ function ContactScreenContent() {
             marginBottom={16}
           >
             <Icon name="check-circle" size={16} color={COLORS.sage} />
-            <StyledText
+            <Text
+              variant="label"
               fontSize={13.5}
-              fontWeight="600"
               color={COLORS.sage}
               style={{ flex: 1 }}
             >
               Your email draft is ready. Review it and tap send in your email app.
-            </StyledText>
+            </Text>
           </Stack>
         )}
         {error && (
@@ -250,14 +227,14 @@ function ContactScreenContent() {
             marginBottom={16}
           >
             <Icon name="alert-circle" size={16} color={COLORS.error} />
-            <StyledText
+            <Text
+              variant="label"
               fontSize={13.5}
-              fontWeight="600"
               color={COLORS.error}
               style={{ flex: 1 }}
             >
               {error}
-            </StyledText>
+            </Text>
           </Stack>
         )}
 
@@ -269,40 +246,40 @@ function ContactScreenContent() {
             padding={20}
             style={SHADOW_SOFT}
           >
-            <StyledText
+            <Text
+              variant="title"
               fontSize={17}
               fontWeight="800"
               color={COLORS.ink}
               style={{ marginBottom: 4 }}
             >
               Send us a message
-            </StyledText>
-            <StyledText
+            </Text>
+            <Text
               fontSize={13}
               color={COLORS.inkSoft}
               style={{ marginBottom: 18, lineHeight: 19 }}
             >
               Fill in the form below and our team will get back to you.
-            </StyledText>
+            </Text>
 
             <StyledForm gap={16} avoidKeyboard={false}>
-              <StyledForm.Row gap={12}>
-                <StyledForm.Input
+              <StyledForm.Input
+                  colors={FORM_FIELD_COLORS}
                   label="First name"
                   value={form.first_name}
                   onChangeText={(v) =>
                     setForm((f) => ({ ...f, first_name: v }))
                   }
-                  style={{ flex: 1 }}
                 />
                 <StyledForm.Input
+                  colors={FORM_FIELD_COLORS}
                   label="Last name"
                   value={form.last_name}
                   onChangeText={(v) => setForm((f) => ({ ...f, last_name: v }))}
-                  style={{ flex: 1 }}
                 />
-              </StyledForm.Row>
               <StyledForm.Input
+                colors={FORM_FIELD_COLORS}
                 label="Email"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -310,6 +287,7 @@ function ContactScreenContent() {
                 onChangeText={(v) => setForm((f) => ({ ...f, email: v }))}
               />
               <StyledForm.Input
+                colors={FORM_FIELD_COLORS}
                 label="Message"
                 placeholder="Your message"
                 multiline

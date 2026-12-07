@@ -1,6 +1,7 @@
+import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useState } from "react";
-import { MaterialCommunityIcons as MCIcon } from "@expo/vector-icons";
-import { StyledPage, StyledScrollView, StyledText, StyledForm, Stack } from "fluent-styles";
+import { StyledPage, StyledScrollView, StyledForm, Stack } from "fluent-styles";
+import { Text } from "../../src/components/text";
 import { BottomTabBar } from "../../src/components/BottomTabBar";
 import { FeatureGate } from "../../src/components/FeatureGate";
 import { PrayerHeroIllustration } from "../../src/components/illustrations/PrayerIllustration";
@@ -11,7 +12,8 @@ import { usePrayerTimes } from "../../src/hooks/useChurchData";
 import { useSettings } from "../../src/hooks/useChurchData";
 import { usePrayerReminders } from "../../src/notifications/use-prayer-reminders";
 import { openChurchEmailDraft } from "../../src/lib/church-email";
-import { COLORS, ICON_TONES } from "../../src/theme/colors";
+import { Platform } from "react-native";
+import { COLORS, FORM_FIELD_COLORS, ICON_TONES, isDarkTheme } from "../../src/theme/colors";
 import { router } from "expo-router";
 
 export default function PrayersScreen() {
@@ -25,9 +27,15 @@ export default function PrayersScreen() {
 function PrayersScreenContent() {
   const { data: prayerTimes, isLoading: prayerTimesLoading } = usePrayerTimes();
   const { data: settings } = useSettings();
-  const { reminders, setReminder, clearReminder } = usePrayerReminders(prayerTimes);
+  const { reminders, setReminder, clearReminder } =
+    usePrayerReminders(prayerTimes);
 
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", message: "" });
+  const [form, setForm] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    message: "",
+  });
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -53,44 +61,71 @@ function PrayersScreenContent() {
       setSuccess(true);
       setForm({ first_name: "", last_name: "", email: "", message: "" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't open your email app. Please try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't open your email app. Please try again.",
+      );
     } finally {
       setIsPending(false);
     }
   }
 
   return (
-    <StyledPage flex={1} backgroundColor={COLORS.paper}>
-      <StyledPage.Header shapeProps={{
-                cycle: true,
-                size: 48,
-                borderRadius: 24,
-                borderWidth: 1,
-                borderColor: COLORS.chromeBorder,
-              }}
-             
-              marginHorizontal={16}  titleAlignment="center" showBackArrow onBackPress={() => router.back()} />
-      
-      <StyledScrollView contentContainerStyle={{ padding: 24, paddingBottom: 28 }}>
-        <Stack horizontal alignItems="flex-start" justifyContent="space-between" gap={12} marginBottom={24}>
+    <StyledPage flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+      <ThemeHeader
+        shapeProps={{
+          cycle: true,
+          size: 48,
+          borderRadius: 24,
+          borderWidth: 1,
+          borderColor: COLORS.chromeBorder,
+        }}
+        marginHorizontal={16}
+        title="Ask for Prayer"
+        titleAlignment="center"
+        showBackArrow
+        onBackPress={() => router.back()}
+        backgroundColor={COLORS.paper}
+      />
+
+      <StyledScrollView
+        contentContainerStyle={{ padding: 24, paddingBottom: 28 }}
+      >
+        <Stack
+          horizontal
+          alignItems="flex-start"
+          justifyContent="space-between"
+          gap={12}
+          marginBottom={24}
+        >
           <Stack flex={1}>
-            <Stack horizontal alignItems="center" gap={8} style={{ marginBottom: 14 }}>
-              <Stack width={34} height={34} borderRadius={17} backgroundColor={COLORS.goldPale} alignItems="center" justifyContent="center">
-                <MCIcon name="hands-pray" size={17} color={COLORS.gold} />
-              </Stack>
-              <StyledText fontSize={11} fontWeight="700" letterSpacing={1} color={COLORS.gold}>
-                PRAYER
-              </StyledText>
-            </Stack>
-            <StyledText fontSize={28} fontWeight="800" color={COLORS.ink} style={{ lineHeight: 34 }}>
+            <Text
+              variant="header"
+              fontSize={28}
+              fontWeight="800"
+              color={COLORS.ink}
+              style={{ lineHeight: 34 }}
+            >
               We believe in the{" "}
-              <StyledText fontSize={28} fontWeight="800" color={COLORS.gold} style={{ lineHeight: 34 }}>
+              <Text
+                variant="header"
+                fontSize={28}
+                fontWeight="800"
+                color={COLORS.gold}
+                style={{ lineHeight: 34 }}
+              >
                 power of prayer
-              </StyledText>
-            </StyledText>
-            <StyledText fontSize={14} color={COLORS.inkSoft} style={{ marginTop: 10, lineHeight: 21 }}>
-              Whatever you're facing, you're not alone. Let us stand with you in prayer.
-            </StyledText>
+              </Text>
+            </Text>
+            <Text
+              fontSize={14}
+              color={COLORS.inkSoft}
+              style={{ marginTop: 10, lineHeight: 21 }}
+            >
+              Whatever you're facing, you're not alone. Let us stand with you in
+              prayer.
+            </Text>
           </Stack>
 
           <PrayerHeroIllustration />
@@ -117,33 +152,60 @@ function PrayersScreenContent() {
         )}
 
         <Stack marginBottom={18}>
-          <StyledText fontSize={20} fontWeight="800" color={COLORS.ink} style={{ marginBottom: 8 }}>
+          <Text
+            variant="title"
+            fontWeight="800"
+            color={COLORS.ink}
+            style={{ marginBottom: 8 }}
+          >
             We're praying with you
-          </StyledText>
-          <Stack width={40} height={3} borderRadius={2} backgroundColor={COLORS.gold} style={{ marginBottom: 10 }} />
-          <StyledText fontSize={13.5} color={COLORS.inkSoft} style={{ lineHeight: 20 }}>
-            Share your heart, your struggles, or your praise. Our prayer team is committed to interceding on your behalf.
-          </StyledText>
+          </Text>
+          <Stack
+            width={40}
+            height={3}
+            borderRadius={2}
+            backgroundColor={COLORS.gold}
+            style={{ marginBottom: 10 }}
+          />
+          <Text
+            fontSize={13.5}
+            color={COLORS.inkSoft}
+            style={{ lineHeight: 20 }}
+          >
+            Share your heart, your struggles, or your praise. Our prayer team is
+            committed to interceding on your behalf.
+          </Text>
         </Stack>
 
         {success && (
-          <Stack backgroundColor={COLORS.sageSoft} borderRadius={8} padding={14} marginBottom={16}>
-            <StyledText fontSize={13.5} fontWeight="600" color={COLORS.sage}>
-              Your email draft is ready. Review it and tap send in your email app.
-            </StyledText>
+          <Stack
+            backgroundColor={COLORS.sageSoft}
+            borderRadius={8}
+            padding={14}
+            marginBottom={16}
+          >
+            <Text variant="label" fontSize={13.5} color={COLORS.sage}>
+              Your email draft is ready. Review it and tap send in your email
+              app.
+            </Text>
           </Stack>
         )}
         {error && (
-          <Stack backgroundColor={COLORS.errorLight} borderRadius={8} padding={14} marginBottom={16}>
-            <StyledText fontSize={13.5} fontWeight="600" color={COLORS.error}>
+          <Stack
+            backgroundColor={COLORS.errorLight}
+            borderRadius={8}
+            padding={14}
+            marginBottom={16}
+          >
+            <Text variant="label" fontSize={13.5} color={COLORS.error}>
               {error}
-            </StyledText>
+            </Text>
           </Stack>
         )}
 
         <StyledForm gap={16} avoidKeyboard={false}>
-          <StyledForm.Row gap={12}>
-            <StyledForm.Input
+         <StyledForm.Input
+              colors={FORM_FIELD_COLORS}
               label="First name"
               placeholder="Jane"
               value={form.first_name}
@@ -151,14 +213,15 @@ function PrayersScreenContent() {
               style={{ flex: 1 }}
             />
             <StyledForm.Input
+              colors={FORM_FIELD_COLORS}
               label="Last name"
               placeholder="Doe"
               value={form.last_name}
               onChangeText={(v) => setForm((f) => ({ ...f, last_name: v }))}
               style={{ flex: 1 }}
             />
-          </StyledForm.Row>
           <StyledForm.Input
+            colors={FORM_FIELD_COLORS}
             label="Email"
             placeholder="jane.doe@example.com"
             keyboardType="email-address"
@@ -167,6 +230,7 @@ function PrayersScreenContent() {
             onChangeText={(v) => setForm((f) => ({ ...f, email: v }))}
           />
           <StyledForm.Input
+            colors={FORM_FIELD_COLORS}
             label="Your prayer request"
             placeholder="Describe your prayer request — whether for healing, guidance, provision, or thanksgiving…"
             multiline

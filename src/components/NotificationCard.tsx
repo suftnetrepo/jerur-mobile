@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image } from "react-native";
+import { Animated, Image, Linking } from "react-native";
 import { router } from "expo-router";
 import { Feather as Icon } from "@expo/vector-icons";
-import { Stack, StyledText, StyledPressable } from "fluent-styles";
+import { Stack, StyledPressable } from "fluent-styles";
+import { Text } from "./text";
 import { FullScreenImageViewer } from "./FullScreenImageViewer";
 import { useFeatureFlags } from "../hooks/useFeatureFlags";
 import { getFeatureById } from "../config/mobileFeatures";
@@ -129,6 +130,7 @@ export function NotificationCard({
   const opacity = useRef(new Animated.Value(0)).current;
   const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const imageUri = notification?.secure_url?.trim() ?? "";
+  const conferenceLink = notification?.conference_link?.trim() ?? "";
 
   useEffect(() => {
     if (shouldRender) {
@@ -171,16 +173,23 @@ export function NotificationCard({
     ? { label: ctaConfig!.label, route: ctaFeature.route }
     : null;
 
+  function joinConference() {
+    if (!conferenceLink) return;
+    const url = /^https?:\/\//i.test(conferenceLink)
+      ? conferenceLink
+      : `https://${conferenceLink}`;
+    Linking.openURL(url);
+  }
+
   return (
     // Keep the same horizontal footprint as ChurchBanner so swapping the
     // shared home hero slot does not move surrounding content.
-    <Animated.View style={{ opacity, paddingHorizontal: 20, marginBottom: 22 }}>
+    <Animated.View style={{ opacity, paddingHorizontal: 20 }}>
       <Stack
-        backgroundColor="#FFFFFF"
+        backgroundColor={COLORS.white}
         borderRadius={28}
         overflow="hidden"
         style={[
-          SHADOW_CARD,
           {
             borderWidth: 1,
             borderColor: `${type.color}18`,
@@ -213,54 +222,53 @@ export function NotificationCard({
               <Icon name={type.icon as any} size={22} color={type.color} />
             </Stack>
 
-            {(priority.id === "high" || priority.id === "urgent") && (
-              <Stack
-                horizontal
-                alignItems="center"
-                gap={7}
-                borderRadius={999}
-                paddingHorizontal={13}
-                paddingVertical={8}
-                backgroundColor={`${priority.color}10`}
-                style={{
-                  borderWidth: 1,
-                  borderColor: `${priority.color}1F`,
-                }}
+            <Stack
+              horizontal
+              alignItems="center"
+              gap={7}
+              borderRadius={999}
+              paddingHorizontal={13}
+              paddingVertical={8}
+              backgroundColor={`${priority.color}10`}
+              style={{
+                borderWidth: 1,
+                borderColor: `${priority.color}1F`,
+              }}
+            >
+              <Icon name="bell" size={16} color={priority.color} />
+              <Text
+                variant="label"
+                fontSize={11}
+                fontWeight="800"
+                letterSpacing={0.7}
+                color={priority.color}
               >
-                <Icon name="bell" size={16} color={priority.color} />
-                <StyledText
-                  fontSize={11}
-                  fontWeight="800"
-                  letterSpacing={0.7}
-                  color={priority.color}
-                  style={{ textTransform: "uppercase" }}
-                >
-                  {priority.id === "urgent" ? "Urgent" : "Important"}
-                </StyledText>
-              </Stack>
-            )}
+                {priority.id === "urgent" ? "Urgent" : "Important"}
+              </Text>
+            </Stack>
           </Stack>
 
           {/* Primary content */}
           <Stack gap={7}>
-            <StyledText
+            <Text
+              variant="header"
               fontSize={23}
               fontWeight="800"
               color={COLORS.ink}
               style={{ lineHeight: 29, letterSpacing: -0.35 }}
             >
               {notification!.title}
-            </StyledText>
+            </Text>
 
             {notification!.message?.trim() ? (
-              <StyledText
-                fontSize={14}
+              <Text
+                variant="body"
                 color={COLORS.inkSoft}
                 numberOfLines={4}
                 style={{ lineHeight: 21 }}
               >
                 {notification!.message}
-              </StyledText>
+              </Text>
             ) : null}
           </Stack>
 
@@ -294,7 +302,7 @@ export function NotificationCard({
                   borderRadius={999}
                   paddingHorizontal={11}
                   paddingVertical={7}
-                  backgroundColor="rgba(255,255,255,0.94)"
+                  backgroundColor={COLORS.paperSoftest}
                   style={{
                     position: "absolute",
                     right: 10,
@@ -336,26 +344,26 @@ export function NotificationCard({
                     justifyContent="center"
                     backgroundColor={type.color}
                   >
-                    <Icon name="calendar" size={18} color="#FFFFFF" />
+                    <Icon name="calendar" size={18} color={COLORS.onPrimary} />
                   </Stack>
                   <Stack gap={1} style={{ flex: 1 }}>
-                    <StyledText
+                    <Text
+                      variant="overline"
                       fontSize={9.5}
                       fontWeight="800"
                       letterSpacing={0.9}
                       color={COLORS.inkSoft}
-                      style={{ textTransform: "uppercase" }}
                     >
                       Date
-                    </StyledText>
-                    <StyledText
-                      fontSize={14.5}
+                    </Text>
+                    <Text
+                      variant="label"
                       fontWeight="700"
+                      fontSize={14.5}
                       color={COLORS.ink}
-                      style={{ lineHeight: 20 }}
                     >
                       {dateRange}
-                    </StyledText>
+                    </Text>
                   </Stack>
                 </Stack>
               )}
@@ -384,30 +392,61 @@ export function NotificationCard({
                     justifyContent="center"
                     backgroundColor={type.color}
                   >
-                    <Icon name="clock" size={18} color="#FFFFFF" />
+                    <Icon name="clock" size={18} color={COLORS.onPrimary} />
                   </Stack>
                   <Stack gap={1} style={{ flex: 1 }}>
-                    <StyledText
+                    <Text
+                      variant="overline"
                       fontSize={9.5}
                       fontWeight="800"
                       letterSpacing={0.9}
                       color={COLORS.inkSoft}
-                      style={{ textTransform: "uppercase" }}
                     >
                       Time
-                    </StyledText>
-                    <StyledText
-                      fontSize={14.5}
+                    </Text>
+                    <Text
+                      variant="label"
                       fontWeight="700"
+                      fontSize={14.5}
                       color={COLORS.ink}
-                      style={{ lineHeight: 20 }}
                     >
                       {timeRange}
-                    </StyledText>
+                    </Text>
                   </Stack>
                 </Stack>
               )}
             </Stack>
+          )}
+
+          {/* Per-notification conference link (Church.notification.
+              conference_link) - a Zoom/Teams/etc. invite for this specific
+              notice, distinct from the church-wide fallback on
+              ChurchSettings.conference_link. Rendered ahead of the
+              type-based CTA below since joining a live/upcoming session is
+              the more time-sensitive action when both are present. */}
+          {!!conferenceLink && (
+            <StyledPressable
+              onPress={joinConference}
+              accessibilityRole="link"
+              accessibilityLabel={`Join ${notification!.title} conference`}
+            >
+              <Stack
+                horizontal
+                alignItems="center"
+                justifyContent="center"
+                gap={8}
+                minHeight={48}
+                borderRadius={16}
+                paddingHorizontal={16}
+                backgroundColor={type.color}
+                style={SHADOW_CARD}
+              >
+                <Icon name="video" size={16} color={COLORS.onPrimary} />
+                <Text variant="label" fontWeight="800" color={COLORS.onPrimary}>
+                  Join conference
+                </Text>
+              </Stack>
+            </StyledPressable>
           )}
 
           {/* Keep the existing feature-aware CTA logic, but give it a clearer
@@ -429,14 +468,10 @@ export function NotificationCard({
                 backgroundColor={type.color}
                 style={SHADOW_CARD}
               >
-                <StyledText
-                  fontSize={14}
-                  fontWeight="800"
-                  color="#FFFFFF"
-                >
+                <Text variant="label" fontWeight="800" color={COLORS.onPrimary}>
                   {cta.label}
-                </StyledText>
-                <Icon name="arrow-right" size={16} color="#FFFFFF" />
+                </Text>
+                <Icon name="arrow-right" size={16} color={COLORS.onPrimary} />
               </Stack>
             </StyledPressable>
           )}

@@ -562,6 +562,11 @@
   resolved "https://registry.yarnpkg.com/@expo-google-fonts/material-symbols/-/material-symbols-0.4.42.tgz#db6c5420b6060aee755ead226dc5dbd431efddf2"
   integrity sha512-KZmHZRcthJ3KFZZlpzHjopA9guZgWR9fb3uVZlTR0BNlvG2pw1bnYBCpkze2PB0vRllwGhAM7lWXsfmcWCbXYg==
 
+"@expo-google-fonts/plus-jakarta-sans@^0.2.3":
+  version "0.2.3"
+  resolved "https://registry.yarnpkg.com/@expo-google-fonts/plus-jakarta-sans/-/plus-jakarta-sans-0.2.3.tgz#d13debe67e40b2059797e5bbb8e1f32c13312ab5"
+  integrity sha512-7vukKMax5xrMlrf0DCzOpqqCQwxYaUXH4BmVxbal5Xrys1LIQmaqoiPftd7RtTSRbwPEhU/GYqIGrkuCAydRrQ==
+
 "@expo/cli@^57.0.14":
   version "57.0.14"
   resolved "https://registry.yarnpkg.com/@expo/cli/-/cli-57.0.14.tgz#4b689f6f3ee4fb21ba7e78edd989f4e31adef5c3"
@@ -2560,10 +2565,10 @@ flow-enums-runtime@^0.0.6:
   resolved "https://registry.yarnpkg.com/flow-enums-runtime/-/flow-enums-runtime-0.0.6.tgz#5bb0cd1b0a3e471330f4d109039b7eba5cb3e787"
   integrity sha512-3PYnM29RFXwvAN6Pc/scUfkI7RwhQ/xqyLUyPNlXUp9S40zI8nup9tUSrTLSVnWGBN38FNiGWbwZOB6uR4OGdw==
 
-fluent-styles@^1.62.9:
-  version "1.62.9"
-  resolved "https://registry.yarnpkg.com/fluent-styles/-/fluent-styles-1.62.9.tgz#324210d73db5a662971e7fe15d818c2e6b942e80"
-  integrity sha512-6/4qZdlB0os6qcqhZ6rO73euTSCFFbxN+FXr1jkDxZ8AxJpW6ewQDy7zT/x8kfmo1si9D/4SPY5LiCNEtWkCIA==
+fluent-styles@^1.62.15:
+  version "1.62.15"
+  resolved "https://registry.yarnpkg.com/fluent-styles/-/fluent-styles-1.62.15.tgz#4d5fe2aec0002c00f1837c056c715ea4047d264f"
+  integrity sha512-iuQ/SETNbNKeWH9OGdGcsBNzBNGPiLlyFwcFhmsQcMqQPwDUuq7GudOKu6klfzdtnS2DJ/gZW1DvzrIjICUDLg==
   dependencies:
     react-native-popover-view "^6.1.0"
 

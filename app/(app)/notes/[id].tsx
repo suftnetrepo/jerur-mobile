@@ -1,3 +1,4 @@
+import { ThemeHeader } from "@/src/components/ThemeHeader";
 import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, Share } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -5,20 +6,20 @@ import { Feather as Icon } from "@expo/vector-icons";
 import {
   StyledPage,
   StyledButton,
-  StyledText,
   StyledPressable,
   Stack,
   Loader,
   useToast,
   useDialogue,
 } from "fluent-styles";
+import { Text } from "../../../src/components/text";
 import { FeatureGate } from "../../../src/components/FeatureGate";
 import { NoteFormFields } from "../../../src/components/NoteFormFields";
 import { getNoteById, updateNote, deleteNote } from "../../../src/notes/notes-repository";
 import { markNote, unmarkNote } from "../../../src/notes/marked-note";
 import { formatNoteDateTime, getDisplayTitle } from "../../../src/notes/display";
 import { formatNoteShareText } from "../../../src/notes/share-text";
-import { COLORS } from "../../../src/theme/colors";
+import { COLORS , isDarkTheme } from "../../../src/theme/colors";
 import type { Note } from "../../../src/notes/types";
 
 export default function NoteDetailScreen() {
@@ -62,6 +63,17 @@ function NoteDetailScreenContent() {
     }
   }
 
+  async function handleContentCommit(nextContent: string) {
+    try {
+      const updated = await updateNote(id, { title: title.trim(), content: nextContent });
+      if (!updated) throw new Error("Note not found");
+      setNote(updated);
+    } catch (error) {
+      toast.error("Couldn't save note", "Your text is still in the composer. Please try again.");
+      throw error;
+    }
+  }
+
   async function handleDelete() {
     const confirmed = await dialogue.confirm({
       title: "Delete this note?",
@@ -97,8 +109,8 @@ function NoteDetailScreenContent() {
 
   if (note === undefined) {
     return (
-      <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper}>
-        <StyledPage.Header showBackArrow onBackPress={() => router.back()} backgroundColor={COLORS.paper} paddingHorizontal={16} />
+      <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+        <ThemeHeader showBackArrow onBackPress={() => router.back()} backgroundColor={COLORS.paper} paddingHorizontal={16} />
         <Stack flex={1} alignItems="center" justifyContent="center">
           <Loader color={COLORS.indigo} />
         </Stack>
@@ -108,20 +120,20 @@ function NoteDetailScreenContent() {
 
   if (note === null) {
     return (
-      <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper}>
-        <StyledPage.Header showBackArrow onBackPress={() => router.back()} title="Notes" titleAlignment="center" paddingHorizontal={16} />
+      <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+        <ThemeHeader showBackArrow onBackPress={() => router.back()} title="Notes" titleAlignment="center" paddingHorizontal={16} />
         <Stack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32}>
-          <StyledText fontSize={14} color={COLORS.inkSoft} style={{ textAlign: "center" }}>
+          <Text fontSize={14} color={COLORS.inkSoft} style={{ textAlign: "center" }}>
             That note couldn't be found.
-          </StyledText>
+          </Text>
         </Stack>
       </StyledPage>
     );
   }
 
   return (
-    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper}>
-      <StyledPage.Header
+    <StyledPage showStatusBar flex={1} backgroundColor={COLORS.paper} statusBarStyle={isDarkTheme ? "light-content" : "dark-content"} statusBarBackgroundColor={Platform.OS === "android" ? COLORS.paper : undefined}>
+      <ThemeHeader
         showBackArrow
         shapeProps={{
           cycle: true,
@@ -150,14 +162,14 @@ function NoteDetailScreenContent() {
               <Icon name="trash-2" size={15} color={COLORS.error} />
             </StyledButton>
             <StyledButton icon compact backgroundColor={COLORS.sage} loading={saving} onPress={handleSave} accessibilityLabel="Save note">
-              <Icon name="check" size={16} color={COLORS.white} />
+              <Icon name="check" size={16} color={COLORS.onPrimary} />
             </StyledButton>
           </Stack>
         }
       />
 
       {/* Compact document metadata */}
-      <Stack paddingHorizontal={24} paddingTop={6} paddingBottom={14}>
+      <Stack paddingHorizontal={24} paddingVertical={16} paddingBottom={14}>
         <Stack horizontal alignItems="center" justifyContent="space-between" gap={10}>
           <StyledPressable
             onPress={handleToggleBibleNote}
@@ -178,24 +190,24 @@ function NoteDetailScreenContent() {
             accessibilityLabel={note.isMarked ? "Bible Note, tap to unset" : "Set as Bible Note"}
           >
             <Icon name="book-open" size={12} color={note.isMarked ? COLORS.goldDeep : COLORS.inkSoft} />
-            <StyledText fontSize={11.5} fontWeight="800" color={note.isMarked ? COLORS.goldDeep : COLORS.inkSoft}>
+            <Text variant="label" fontSize={11.5} fontWeight="800" color={note.isMarked ? COLORS.goldDeep : COLORS.inkSoft}>
               {note.isMarked ? "Bible Note" : "Set as Bible Note"}
-            </StyledText>
+            </Text>
             {note.isMarked && <Icon name="check" size={12} color={COLORS.goldDeep} />}
           </StyledPressable>
 
           <Stack horizontal alignItems="center" gap={5} flexShrink={1}>
-            <Icon name="clock" size={11} color={COLORS.inkSoft} />
-            <StyledText fontSize={10.5} color={COLORS.inkSoft} numberOfLines={1}>
+            <Icon name="clock" size={16} color={COLORS.inkSoft} />
+            <Text fontSize={10.5} color={COLORS.inkSoft} numberOfLines={1}>
               {formatNoteDateTime(note.updatedAt)}
-            </StyledText>
+            </Text>
           </Stack>
         </Stack>
       </Stack>
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={12}
       >
         <Stack flex={1} paddingHorizontal={24} paddingBottom={20}>
@@ -204,6 +216,7 @@ function NoteDetailScreenContent() {
             onTitleChange={setTitle}
             content={content}
             onContentChange={setContent}
+            onContentCommit={handleContentCommit}
           />
         </Stack>
       </KeyboardAvoidingView>
