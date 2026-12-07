@@ -21,9 +21,10 @@ church on Jerur can be found, selected, and switched between.
 ```bash
 npm install
 cp .env.example .env
-# edit .env: EXPO_PUBLIC_JERUR_BASE_URL (Jerur's base URL) and
-# EXPO_PUBLIC_CHURCH_SITE_URL (your deployed church-site — only used by the
-# four Winners-Chapel-specific submission routes, see below)
+# edit .env: EXPO_PUBLIC_JERUR_BASE_URL (Jerur's API, ending in /api) and
+# EXPO_PUBLIC_CHURCH_SITE_URL (your deployed church-site, WITHOUT /api — only
+# used by the four Winners-Chapel-specific submission routes, see below).
+# Production bundles refuse to build with other shapes or local addresses.
 npx expo start
 ```
 

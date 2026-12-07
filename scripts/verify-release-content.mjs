@@ -11,7 +11,8 @@
  *    files, each present and holding the right translation, book and
  *    chapter count
  *
- * Usage: node scripts/verify-release-content.mjs [--root <dir>] [--eas]
+ * Usage: node scripts/verify-release-content.mjs [--root <dir>] [--eas] [--env]
+ * --env also checks the server addresses (see verifyReleaseEnv).
  * Exits 1 with a list of problems when anything is missing.
  *
  * Runs automatically for every production JS bundle (see metro.config.js) and
@@ -118,6 +119,29 @@ export function assertReleaseContent(root = REPO_ROOT) {
   return summary;
 }
 
+/**
+ * The two server addresses a production bundle is built with. A development
+ * or mock address, or the wrong shape, ships an app whose requests all fail.
+ * Returns a list of problems.
+ */
+export function verifyReleaseEnv(env = process.env) {
+  const problems = [];
+  const url = (name) => {
+    const value = env[name]?.trim() ?? "";
+    if (!/^https:\/\/[^/]+\.[a-z]{2,}(\/|$)/i.test(value) || /^https:\/\/(localhost|127\.|10\.|192\.168\.)/i.test(value)) {
+      problems.push(`${name} must be a public https address, not "${value}"`);
+      return null;
+    }
+    return value.replace(/\/+$/, "");
+  };
+  const jerur = url("EXPO_PUBLIC_JERUR_BASE_URL");
+  const site = url("EXPO_PUBLIC_CHURCH_SITE_URL");
+  // src/api/client.ts uses the first as it is; churchSiteClient.ts appends /api to the second.
+  if (jerur && !jerur.endsWith("/api")) problems.push("EXPO_PUBLIC_JERUR_BASE_URL must end in /api");
+  if (site?.endsWith("/api")) problems.push("EXPO_PUBLIC_CHURCH_SITE_URL must not end in /api (the app adds it)");
+  return problems;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // --eas: used by the eas-build-post-install hook. Development-client builds load JavaScript from
   // Metro, not from the build, so they are skipped; every other profile must be complete.
@@ -127,6 +151,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   const rootIndex = process.argv.indexOf("--root");
   const root = rootIndex > -1 ? path.resolve(process.argv[rootIndex + 1]) : REPO_ROOT;
+  const envProblems = process.argv.includes("--env") ? verifyReleaseEnv() : [];
+  if (envProblems.length) {
+    console.error(`[release] Server settings are wrong for a production build:\n${envProblems.map((p) => `  - ${p}`).join("\n")}`);
+    process.exit(1);
+  }
   try {
     const summary = assertReleaseContent(root);
     console.log(`[release] OK — ${summary.hymns} hymns, ${summary.bibleBookFiles} Bible book files.`);
