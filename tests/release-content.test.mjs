@@ -22,21 +22,21 @@ function copyGenerated(t) {
 }
 
 test("this checkout's content is complete", { skip: hymnsPresent ? false : "hymn source not present on this checkout" }, () => {
-  assert.deepEqual(assertReleaseContent(ROOT), { hymns: 2732, bibleBookFiles: 264 });
+  assert.deepEqual(assertReleaseContent(ROOT), { hymns: 2640, bibleBookFiles: 264 });
 });
 
 test("an empty hymn library fails", (t) => {
   const dir = copyGenerated(t);
   fs.writeFileSync(path.join(dir, "src/hymns/data/index.json"), "[]\n");
-  assert.throws(() => assertReleaseContent(dir), /index\.json lists 0 hymns, expected 2732/);
+  assert.throws(() => assertReleaseContent(dir), /index\.json lists 0 hymns, expected 2640/);
 });
 
 test("a missing hymn file or Bible book fails", { skip: hymnsPresent ? false : "hymn source not present on this checkout" }, (t) => {
   const dir = copyGenerated(t);
-  fs.rmSync(path.join(dir, "src/hymns/data/songs/008.15.json"));
+  fs.rmSync(path.join(dir, "src/hymns/data/songs/008.json"));
   fs.rmSync(path.join(dir, "src/bible/data/web/romans.json"));
   const { problems } = verifyReleaseContent(dir);
-  assert.ok(problems.some((p) => p.includes("songs/008.15.json") && p.includes("missing")), problems.join("\n"));
+  assert.ok(problems.some((p) => p.includes("songs/008.json") && p.includes("missing")), problems.join("\n"));
   assert.ok(problems.some((p) => p.includes("web/romans.json") && p.includes("missing")), problems.join("\n"));
 });
 

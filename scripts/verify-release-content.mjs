@@ -22,7 +22,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const EXPECTED_HYMNS = 2732;
+/** Unique hymns listed, and the hymn numbers they cover once duplicates are merged (listed + aliases). */
+export const EXPECTED_HYMNS = 2640;
+export const EXPECTED_HYMN_NUMBERS = 2732;
 export const EXPECTED_BIBLE_VERSIONS = ["kjv", "asv", "web", "ylt"];
 export const EXPECTED_BIBLE_BOOKS = 66;
 
@@ -50,6 +52,8 @@ function checkHymns(root, problems) {
   const index = readJson(path.join(dir, "index.json"), problems);
   if (!Array.isArray(index)) return { hymns: 0 };
   if (index.length !== EXPECTED_HYMNS) problems.push(`hymns: index.json lists ${index.length} hymns, expected ${EXPECTED_HYMNS}`);
+  const numbers = index.reduce((total, entry) => total + 1 + (entry.aliases?.length ?? 0), 0);
+  if (numbers !== EXPECTED_HYMN_NUMBERS) problems.push(`hymns: index.json covers ${numbers} hymn numbers, expected ${EXPECTED_HYMN_NUMBERS}`);
   const loaders = new Map(loaderTargets(path.join(dir, "loaders.ts"), problems).map((l) => [l.key, l.target]));
   let checked = 0;
   for (const entry of index) {

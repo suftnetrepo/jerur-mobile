@@ -114,7 +114,7 @@ npm run bible:vendor -- --from <path-to>/jerur/assets/data/bibles   # refresh th
 
 ## Release builds: required content
 
-A production build must contain all 2,732 hymns and all 264 Bible book files. `metro.config.js`
+A production build must contain all 2,640 unique hymns (2,732 numbers) and all 264 Bible book files. `metro.config.js`
 runs `scripts/verify-release-content.mjs` before every production JS bundle (native release
 builds via `expo export:embed --dev false`, `expo export`, EAS builds and EAS Update) and stops
 the build if anything is missing, e.g. an empty hymn library on a checkout without
